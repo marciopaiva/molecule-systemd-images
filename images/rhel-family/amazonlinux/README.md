@@ -1,39 +1,83 @@
-# Amazon Linux Images
+# Amazon Linux with systemd for Ansible Molecule
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-amazonlinux?logo=docker&label=pulls)
-![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-amazonlinux/latest?logo=docker&label=size)
-![Amazon Linux](https://img.shields.io/badge/amazon%20linux-2023-orange?logo=amazon)
-![Systemd](https://img.shields.io/badge/systemd-enabled-green?logo=systemd)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-amazonlinux/2023?logo=docker&label=size)
 
-Container images for testing Ansible roles with Molecule using Amazon Linux distributions.
+Amazon Linux images with systemd, for testing roles that target AWS.
 
-**Repository:** https://github.com/marciopaiva/molecule-systemd-images
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-## Available Tags
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-- `latest`, `2023` - Amazon Linux 2023 (recommended)
+## Tags
 
-Amazon Linux 2 reached End of Life on 2026-06-30 and was removed from this project.
+Supported releases, rebuilt and tested every week:
 
-## Usage
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `2023` | 3.9 | current | 2029-06 | amd64 |
 
-```yaml
-platforms:
-  - name: amazonlinux-2023
-    image: mpaivabarbosa/molecule-systemd-amazonlinux:2023
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
-    pre_build_image: true
+Older tags still on Docker Hub (`2`) are unmaintained and may not work.
+
+## Use with Molecule
+
+```bash
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
-## Features
+`molecule/default/molecule.yml`:
 
-- Systemd enabled
-- Python 3 installed
-- Ansible user with sudo privileges
-- Optimized for Molecule testing
+```yaml
+driver:
+  name: containers
 
-## Important Note
+platforms:
+  - name: amazonlinux-2023
+    image: docker.io/mpaivabarbosa/molecule-systemd-amazonlinux:2023
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    pre_build_image: true
+    override_command: false
 
-⚠️ **These images are designed for testing purposes only and should NOT be used in production environments.** The configuration is optimized for Molecule testing scenarios and may not be suitable for secure production deployments.
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
+```
+
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
+
+## Run without Molecule
+
+```bash
+podman run -d --name amazonlinux --privileged docker.io/mpaivabarbosa/molecule-systemd-amazonlinux:2023
+podman exec amazonlinux systemctl is-system-running
+podman exec -it amazonlinux bash
+```
+
+With Docker, also share the host cgroup namespace:
+
+```bash
+docker run -d --name amazonlinux --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-amazonlinux:2023
+```
+
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
+
+## What is included
+
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.

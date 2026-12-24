@@ -1,41 +1,89 @@
-# Debian Images
+# Debian with systemd for Ansible Molecule
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-debian?logo=docker&label=pulls)
-![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-debian/latest?logo=docker&label=size)
-![Debian](https://img.shields.io/badge/debian-13-red?logo=debian)
-![Systemd](https://img.shields.io/badge/systemd-enabled-green?logo=systemd)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-debian/13?logo=docker&label=size)
 
-Container images for testing Ansible roles with Molecule using Debian distributions.
+Debian images with systemd, for testing Ansible roles with Molecule.
 
-**Repository:** https://github.com/marciopaiva/molecule-systemd-images
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-## Available Tags
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-**Current Releases:**
-- `latest`, `13` - Debian 13 Trixie (recommended)
-- `12` - Debian 12 Bookworm
+## Tags
 
-Debian 9, 10 and 11 reached End of Life (Debian 11's LTS ended 2026-08-31) and were removed from this project.
+Supported releases, rebuilt and tested every week:
 
-## Usage
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `13` | 3.13 | current | 2030-06 | amd64 |
+| `12` | 3.11 | current | 2028-06 | amd64 |
 
-```yaml
-platforms:
-  - name: debian-13
-    image: mpaivabarbosa/molecule-systemd-debian:13
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
-    pre_build_image: true
+Older tags still on Docker Hub (`11`, `10`, `9`) are unmaintained and may not work.
+
+## Use with Molecule
+
+```bash
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
-## Features
+`molecule/default/molecule.yml`:
 
-- Systemd enabled
-- Python 3 installed
-- Ansible user with sudo privileges
-- Optimized for Molecule testing
+```yaml
+driver:
+  name: containers
 
-## Important Note
+platforms:
+  - name: debian-13
+    image: docker.io/mpaivabarbosa/molecule-systemd-debian:13
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    pre_build_image: true
+    override_command: false
 
-⚠️ **These images are designed for testing purposes only and should NOT be used in production environments.** The configuration is optimized for Molecule testing scenarios and may not be suitable for secure production deployments.
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
+```
+
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
+
+## Run without Molecule
+
+```bash
+podman run -d --name debian --privileged docker.io/mpaivabarbosa/molecule-systemd-debian:13
+podman exec debian systemctl is-system-running
+podman exec -it debian bash
+```
+
+With Docker, also share the host cgroup namespace:
+
+```bash
+docker run -d --name debian --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-debian:13
+```
+
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
+
+## What is included
+
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
+
+## Notes
+
+- `python3-apt` is installed, so the `ansible.builtin.apt` module works without extra steps.
+- The package index is not kept in the image. Use `update_cache: true` on the first `apt` task.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.
