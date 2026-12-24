@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [2.6.0] - Unreleased
+## [2.6.0] - 2026-12-24
 
 ### Added
 - **Fedora 45** and **openSUSE Leap 16.1**, now the `latest` tags. 39 images in total (was 37)
