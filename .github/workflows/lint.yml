@@ -1,0 +1,34 @@
+name: Lint
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    env:
+      HADOLINT_VERSION: "2.17.0"
+      HADOLINT_SHA256: f6b18723466c74b16396a3d9a7018a7822592978a7246ddb6f4e2de1357706b3
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Generated files are up to date
+      run: make check
+
+    - name: shellcheck
+      run: shellcheck scripts/*.sh
+
+    - name: hadolint
+      run: |
+        curl -sSfLo "$RUNNER_TEMP/hadolint" "https://github.com/hadolint/hadolint/releases/download/v${HADOLINT_VERSION}/hadolint-linux-x86_64"
+        echo "${HADOLINT_SHA256}  $RUNNER_TEMP/hadolint" | sha256sum -c -
+        chmod +x "$RUNNER_TEMP/hadolint"
+        "$RUNNER_TEMP/hadolint" images/*/Dockerfile

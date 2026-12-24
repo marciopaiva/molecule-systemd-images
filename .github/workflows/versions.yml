@@ -1,0 +1,46 @@
+name: Check Upstream Versions
+
+on:
+  schedule:
+    - cron: '0 6 1 * *'  # Monthly
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+    - name: Checkout
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        persist-credentials: false
+
+    - name: Compare versions.json with endoflife.date
+      run: |
+        title="Distribution versions need attention"
+        if python3 scripts/images.py upstream > news.md; then cat news.md; exit 0; fi
+        cat news.md
+        test -s news.md || { echo "::error::The check itself failed"; exit 1; }
+        issue=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number // empty')
+        if [ -n "$issue" ]; then
+          gh issue edit "$issue" --body-file news.md
+        else
+          gh issue create --title "$title" --body-file news.md
+        fi
+
+    # GitHub disables scheduled workflows after 60 days without repository
+    # activity. Enabling them again restarts that period.
+    - name: Keep the scheduled workflows enabled
+      if: always()
+      run: |
+        gh workflow enable build.yml
+        gh workflow enable versions.yml
