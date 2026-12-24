@@ -1,120 +1,86 @@
-# Arch Linux Container Images for Molecule
+# Arch Linux with systemd for Ansible Molecule
 
-![Arch Linux](https://img.shields.io/badge/Arch%20Linux-rolling-1793D1?logo=archlinux)
+![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-archlinux?logo=docker&label=pulls)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-archlinux/latest?logo=docker&label=size)
 
-Pre-built Arch Linux container images for testing Ansible roles using Molecule.
+Arch Linux image with systemd, for testing roles against a rolling release.
 
-## Available Tags
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-**Rolling Release:**
-- `latest` - Arch Linux (rolling release, always up-to-date)
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-## Features
+## Tags
 
-- **systemd** enabled and configured
-- **Python 3** and **pip** pre-installed
-- **ansible** user with passwordless sudo
-- Optimized for Molecule testing
+Supported releases, rebuilt and tested every week:
 
-## Why Arch Linux?
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest` | rolling | current | rolling | amd64 |
 
-- ✅ **Bleeding Edge** - Latest software versions, cutting-edge packages
-- ✅ **Rolling Release** - Continuous updates, no version upgrades
-- ✅ **Pacman** - Fast, powerful package manager
-- ✅ **AUR Support** - Largest community-maintained package repository
-- ✅ **Lightweight** - Minimal base, install only what you need
-- ✅ **Documentation** - Excellent Arch Wiki, comprehensive guides
-
-## Use Cases
-
-- Testing roles with latest software versions
-- Validating compatibility with bleeding-edge packages
-- Pacman package manager testing
-- AUR helper integration testing
-- Rolling release environment validation
-- Development and CI/CD with latest tooling
-
-## Image Size
-
-| Tag | Size | Python Version | systemd Version | Update Frequency |
-|-----|------|----------------|----------------|------------------|
-| latest | ~190MB | 3.12+ | 256+ | Daily (rolling) |
-
-## Package Management
+## Use with Molecule
 
 ```bash
-# Inside container - using pacman
-pacman -Syu                      # Full system update
-pacman -S package_name           # Install package
-pacman -Ss keyword               # Search packages
-pacman -R package_name           # Remove package
-pacman -Qi package_name          # Package info
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
-## Common Issues
-
-**Issue: Package conflicts during update**
-```bash
-# Arch requires regular full updates
-pacman -Syu --noconfirm
-```
-
-**Issue: Keyring errors**
-```bash
-# Update keyring first
-pacman -Sy archlinux-keyring --noconfirm
-pacman -Syu --noconfirm
-```
-
-**Issue: Breaking changes**
-```bash
-# Read Arch Linux news before major updates
-# https://archlinux.org/news/
-```
-
-## Differences from Other Distributions
-
-| Feature | Arch Linux | Fedora | Debian/Ubuntu |
-|---------|------------|--------|---------------|
-| Release Model | Rolling | Semi-annual | Fixed releases |
-| Package Manager | pacman | dnf | apt |
-| Package Freshness | Bleeding edge | Recent | Stable/LTS |
-| Init System | systemd | systemd | systemd |
-| Default Shell | bash | bash | bash |
-| Target Audience | Advanced users | Developers | General/Enterprise |
-
-## Links
-
-- [Arch Linux Official](https://archlinux.org/)
-- [Arch Wiki](https://wiki.archlinux.org/)
-- [Pacman Documentation](https://wiki.archlinux.org/title/Pacman)
-- [AUR (Arch User Repository)](https://aur.archlinux.org/)
-- [Arch Linux News](https://archlinux.org/news/)
-
-## Usage Example
+`molecule/default/molecule.yml`:
 
 ```yaml
----
+driver:
+  name: containers
+
 platforms:
   - name: archlinux-latest
     image: docker.io/mpaivabarbosa/molecule-systemd-archlinux:latest
-    pre_build_image: true
     privileged: true
-    command: /usr/lib/systemd/systemd
     volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    pre_build_image: true
+    override_command: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
 ```
 
-## Important Notes
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
 
-⚠️ **Rolling Release Considerations:**
-- Images are rebuilt regularly to stay current
-- Breaking changes may occur without version bumps
-- Always test in CI/CD before production deployment
-- Consider pinning specific package versions in your roles
+## Run without Molecule
 
-⚠️ **Best Practices:**
-- Run `pacman -Syu` before installing packages
-- Test roles frequently (weekly recommended)
-- Monitor Arch Linux news for breaking changes
-- Use specific package versions for critical dependencies
+```bash
+podman run -d --name archlinux --privileged docker.io/mpaivabarbosa/molecule-systemd-archlinux:latest
+podman exec archlinux systemctl is-system-running
+podman exec -it archlinux bash
+```
+
+With Docker, also share the host cgroup namespace:
+
+```bash
+docker run -d --name archlinux --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-archlinux:latest
+```
+
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
+
+## What is included
+
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
+
+## Notes
+
+- The `pacman` module is part of the `community.general` collection, so add it to your `requirements.yml`.
+- Update the whole system (`update_cache: true` and `upgrade: true`) before installing packages. Arch does not support partial upgrades.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.

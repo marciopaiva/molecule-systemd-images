@@ -1,71 +1,111 @@
-# Ubuntu Images
+# Ubuntu with systemd for Ansible Molecule
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-ubuntu?logo=docker&label=pulls)
-![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-ubuntu/latest?logo=docker&label=size)
-![Ubuntu](https://img.shields.io/badge/ubuntu-26.04%20LTS-orange?logo=ubuntu)
-![Systemd](https://img.shields.io/badge/systemd-enabled-green?logo=systemd)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-ubuntu/26.04?logo=docker&label=size)
 
-Container images for testing Ansible roles with Molecule using Ubuntu distributions.
+Ubuntu LTS images with systemd, for testing Ansible roles with Molecule.
 
-**Repository:** https://github.com/marciopaiva/molecule-systemd-images
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-## Available Tags
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-**LTS Releases (Recommended):**
-- `latest`, `26.04` - Ubuntu 26.04 LTS Resolute (until 2031)
-- `24.04` - Ubuntu 24.04 LTS Noble (until 2029)
-- `22.04` - Ubuntu 22.04 LTS Jammy (until 2027)
-- `20.04` - Ubuntu 20.04 LTS Focal (until 2025)
-- `18.04` - Ubuntu 18.04 LTS Bionic (until 2023)
+## Tags
 
-**Regular Releases:**
-- `23.04` - Ubuntu 23.04 Lunar (EOL)
-- `21.04` - Ubuntu 21.04 Hirsute (EOL)
-- `19.10` - Ubuntu 19.10 Eoan (EOL)
+Supported releases, rebuilt and tested every week:
 
-## Why Ubuntu?
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `26.04` | 3.14 | current | 2031-05 | amd64 |
+| `24.04` | 3.12 | current | 2029-05 | amd64 |
+| `22.04` | 3.10 | current | 2027-06 | amd64 |
 
-- ✅ **Most Popular** - Largest community and ecosystem
-- ✅ **LTS Releases** - 5 years of support for stability
-- ✅ **Cloud Native** - Default choice for many cloud providers
-- ✅ **Modern Packages** - Balance of stability and up-to-date software
-- ✅ **Extensive Documentation** - Best-in-class community resources
+### End-of-life tags
 
-## Use Cases
+These releases get no security fixes from the distribution. Use them only for roles that still have to support them.
 
-- General purpose testing - most common Linux distribution
-- Cloud deployment validation (AWS, Azure, GCP default)
-- Modern application stack testing
-- Container orchestration (K8s, Docker)
-- DevOps and CI/CD pipelines
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `23.04` | 3.11 | current | 2024-01 | amd64 |
+| `21.04` | 3.9 | current | 2022-01 | amd64 |
+| `20.04` | 3.8 | 2.16 to 2.19 | 2025-05 | amd64 |
+| `19.10` | 3.7 | 2.16 | 2020-07 | amd64 |
+| `18.04` | 3.6 | 2.16 | 2023-05 | amd64 |
 
-## Usage
+## Choosing an ansible-core version
 
-```yaml
-platforms:
-  - name: ubuntu-26
-    image: mpaivabarbosa/molecule-systemd-ubuntu:26.04
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
-    pre_build_image: true
+Current ansible-core releases need Python 3.9 or newer on the managed host. For `20.04`, `19.10`, `18.04`, install ansible-core 2.16, which needs Python 3.11 or 3.12 on the machine that runs Molecule:
+
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
 ```
 
-## Features
+With a newer release, fact gathering fails with `Ansible requires Python 3.9 or newer on the target` or a Python syntax error.
 
-- Systemd enabled
-- Python 3 installed
-- Ansible user with sudo privileges
-- Optimized for Molecule testing
+## Use with Molecule
 
-## LTS Recommendations
+```bash
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
+```
 
-For production testing, prefer LTS versions:
-- Ubuntu 26.04 LTS (until 2031)
-- Ubuntu 24.04 LTS (until 2029)
-- Ubuntu 22.04 LTS (until 2027)
-- Ubuntu 20.04 LTS (until 2025)
+`molecule/default/molecule.yml`:
 
-## Important Note
+```yaml
+driver:
+  name: containers
 
-⚠️ **These images are designed for testing purposes only and should NOT be used in production environments.** The configuration is optimized for Molecule testing scenarios and may not be suitable for secure production deployments.
+platforms:
+  - name: ubuntu-26-04
+    image: docker.io/mpaivabarbosa/molecule-systemd-ubuntu:26.04
+    privileged: true
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    pre_build_image: true
+    override_command: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
+```
+
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
+
+## Run without Molecule
+
+```bash
+podman run -d --name ubuntu --privileged docker.io/mpaivabarbosa/molecule-systemd-ubuntu:26.04
+podman exec ubuntu systemctl is-system-running
+podman exec -it ubuntu bash
+```
+
+With Docker, also share the host cgroup namespace:
+
+```bash
+docker run -d --name ubuntu --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-ubuntu:26.04
+```
+
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
+
+## What is included
+
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
+
+## Notes
+
+- Only LTS releases are added. The dates are for standard support, without Ubuntu Pro.
+- `python3-apt` is installed, so the `ansible.builtin.apt` module works without extra steps.
+- The package index is not kept in the image. Use `update_cache: true` on the first `apt` task.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.
