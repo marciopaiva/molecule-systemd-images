@@ -2,27 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.0.0] - Unreleased
-
-### Added
-- **arm64** images for every supported release except Arch Linux, built and tested on native runners. Tags are now multi-arch manifests
-- **versions.json**: single list of images. The CI matrix, `latest` tags, Makefile, README image list and Docker Hub pages are derived from it with `scripts/images.py`
-- **scripts/build-image.sh**: builds one image
-- **CI**: lint workflow (shellcheck, hadolint, generated files) and Dependabot for GitHub Actions
-- **CI**: monthly check against endoflife.date that opens an issue for new or end-of-life releases, and keeps the scheduled workflows from being disabled for inactivity
-
-### Changed
-- **BREAKING**: 19 end-of-life releases are frozen. Their tags stay on Docker Hub but are no longer rebuilt: CentOS 8, Fedora 31, 32 and 36 to 43, Ubuntu 18.04, 19.10, 20.04, 21.04 and 23.04, openSUSE Leap 15.4 to 15.6
-- **Dockerfiles**: one per family instead of one per version
-- **CI**: images are built and tested without registry credentials, and a separate job publishes them only after they passed on every architecture
-- **make build** and **scripts/build-all.sh** skip frozen releases unless `--all` (or `make build-frozen`) is used
-- **make test** runs the smoke test and the Molecule scenario instead of opening a shell
-- **DEBIAN_FRONTEND=noninteractive** is now set in all Debian and Ubuntu images, not only Debian 13
-
-### Removed
-- The unused `templates/`, `scripts/update-versions.sh` (replaced by `make check`) and `tests/integration/` (covered by `scripts/test-image.sh`)
-
-## [2.6.0] - Unreleased
+## [2.6.0] - 2026-12-24
 
 ### Added
 - **Fedora 45** and **openSUSE Leap 16.1**, now the `latest` tags. 39 images in total (was 37)
