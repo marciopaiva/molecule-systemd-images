@@ -1,158 +1,54 @@
-#
 # Molecule Systemd Images
-# Base container images for testing using Ansible Molecule test framework with Podman support
-#
-# Repository: https://github.com/marciopaiva/molecule-systemd-images
-# Registry: https://hub.docker.com/u/mpaivabarbosa
-# License: MIT
-#
-# Supported distributions:
-#   - Amazon Linux (2023)
-#   - CentOS (8) - Legacy
-#   - Rocky Linux (8, 9, 10)
-#   - AlmaLinux (8, 9, 10)
-#   - Oracle Linux (8, 9, 10)
-#   - Debian (12, 13)
-#   - Fedora (31, 32, 36-45)
-#   - Ubuntu (18.04, 19.10, 20.04, 21.04, 22.04, 23.04, 24.04, 26.04)
-#   - openSUSE Leap (15.4, 15.5, 15.6, 16.0, 16.1)
-#   - Arch Linux (rolling)
-#
-# Usage:
-#   make build          - Build all images
-#   make amazonlinux    - Build Amazon Linux images
-#   make help           - Show all available targets
-#
+# The list of images comes from versions.json. Run "make help" for the targets.
 
-CONTAINER_ENGINE ?= podman
-REGISTRY ?= docker.io
-NAMESPACE ?= mpaivabarbosa
+export CONTAINER_ENGINE ?= podman
+export REGISTRY ?= docker.io
+export NAMESPACE ?= mpaivabarbosa
 
-# Build all images
-build: amazonlinux centos rockylinux almalinux oraclelinux debian fedora ubuntu opensuse archlinux
+DISTROS := $(shell python3 scripts/images.py distros)
+IMAGES = $(REGISTRY)/$(NAMESPACE)/molecule-systemd-*
 
-# Test single image
-test:
-	@echo "Usage: make test IMAGE=<image-name>"
-	@echo "Example: make test IMAGE=ubuntu:24.04"
-	@if [ -n "$(IMAGE)" ]; then \
-		$(CONTAINER_ENGINE) run --rm -it $(REGISTRY)/$(NAMESPACE)/molecule-systemd-$(IMAGE) /bin/bash; \
-	fi
+.DEFAULT_GOAL := build
+.PHONY: build build-frozen $(DISTROS) test readme check list sizes clean clean-dangling login help
 
-# List all built images
-list:
-	@$(CONTAINER_ENGINE) images $(REGISTRY)/$(NAMESPACE)/molecule-systemd-*
+build: ## Build all supported images
+	./scripts/build-all.sh
 
-# Show image sizes
-sizes:
-	@$(CONTAINER_ENGINE) images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" $(REGISTRY)/$(NAMESPACE)/molecule-systemd-*
+build-frozen: ## Build all images, including end-of-life releases
+	./scripts/build-all.sh --all
 
-amazonlinux:
-	cd ./images/rhel-family/amazonlinux/2023 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-amazonlinux:2023 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-amazonlinux:2023 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-amazonlinux:latest
+# CentOS only has a frozen release, so asking for it by name builds that one
+centos: ARGS = --all
+$(DISTROS):
+	./scripts/build-all.sh $(ARGS) $@
 
-centos:
-	cd ./images/rhel-family/centos/8 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-centos:8 .
+test: ## Smoke test and run Molecule, e.g. make test IMAGE=ubuntu:24.04
+	@test -n "$(IMAGE)" || { echo "Usage: make test IMAGE=ubuntu:24.04"; exit 1; }
+	./scripts/test-image.sh $(subst :, ,$(IMAGE))
+	./scripts/molecule-test.sh $(subst :, ,$(IMAGE))
 
-rockylinux:
-	cd ./images/rhel-family/rockylinux/8 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-rockylinux:8 .
-	cd ./images/rhel-family/rockylinux/9 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-rockylinux:9 .
-	cd ./images/rhel-family/rockylinux/10 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-rockylinux:10 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-rockylinux:10 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-rockylinux:latest
+readme: ## Update README.md and docs/dockerhub from versions.json
+	python3 scripts/images.py readme
 
-almalinux:
-	cd ./images/rhel-family/almalinux/8 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-almalinux:8 .
-	cd ./images/rhel-family/almalinux/9 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-almalinux:9 .
-	cd ./images/rhel-family/almalinux/10 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-almalinux:10 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-almalinux:10 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-almalinux:latest
+check: ## Check that the generated files are up to date
+	python3 scripts/images.py readme --check
 
-oraclelinux:
-	cd ./images/rhel-family/oraclelinux/8 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-oraclelinux:8 .
-	cd ./images/rhel-family/oraclelinux/9 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-oraclelinux:9 .
-	cd ./images/rhel-family/oraclelinux/10 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-oraclelinux:10 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-oraclelinux:10 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-oraclelinux:latest
+list: ## List built images
+	@$(CONTAINER_ENGINE) images $(IMAGES)
 
-debian:
-	cd ./images/debian-family/debian/12 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-debian:12 .
-	cd ./images/debian-family/debian/13 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-debian:13 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-debian:13 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-debian:latest
+sizes: ## Show image sizes
+	@$(CONTAINER_ENGINE) images --format "table {{.Repository}}:{{.Tag}}\t{{.Size}}" $(IMAGES)
 
-fedora:
-	cd ./images/fedora/31 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:31 .
-	cd ./images/fedora/32 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:32 .
-	cd ./images/fedora/36 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:36 .
-	cd ./images/fedora/37 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:37 .
-	cd ./images/fedora/38 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:38 .
-	cd ./images/fedora/39 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:39 .
-	cd ./images/fedora/40 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:40 .
-	cd ./images/fedora/41 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:41 .
-	cd ./images/fedora/42 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:42 .
-	cd ./images/fedora/43 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:43 .
-	cd ./images/fedora/44 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:44 .
-	cd ./images/fedora/45 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:45 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:45 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:latest
+clean: ## Remove all built images
+	@$(CONTAINER_ENGINE) rmi -f $$($(CONTAINER_ENGINE) images -q $(IMAGES) 2>/dev/null) 2>/dev/null || true
 
-ubuntu:
-	cd ./images/debian-family/ubuntu/18.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:18.04 .
-	cd ./images/debian-family/ubuntu/19.10 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:19.10 .
-	cd ./images/debian-family/ubuntu/20.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:20.04 .
-	cd ./images/debian-family/ubuntu/21.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:21.04 .
-	cd ./images/debian-family/ubuntu/22.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:22.04 .
-	cd ./images/debian-family/ubuntu/23.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:23.04 .
-	cd ./images/debian-family/ubuntu/24.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:24.04 .
-	cd ./images/debian-family/ubuntu/26.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:26.04 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:26.04 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:latest
-
-# openSUSE Leap
-opensuse:
-	cd ./images/opensuse/15.4 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:15.4 .
-	cd ./images/opensuse/15.5 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:15.5 .
-	cd ./images/opensuse/15.6 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:15.6 .
-	cd ./images/opensuse/16.0 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.0 .
-	cd ./images/opensuse/16.1 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.1 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.1 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:latest
-
-# Arch Linux (Rolling Release)
-archlinux:
-	cd ./images/archlinux/latest && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-archlinux:latest .
-
-# Clean up images
-clean:
-	@$(CONTAINER_ENGINE) rmi -f $$($(CONTAINER_ENGINE) images -q $(REGISTRY)/$(NAMESPACE)/molecule-systemd-* 2>/dev/null) 2>/dev/null || true
-
-# Clean dangling images
-clean-dangling:
+clean-dangling: ## Remove dangling images
 	@$(CONTAINER_ENGINE) image prune -f
 
-# Login to registry
-login:
+login: ## Log in to the registry
 	@$(CONTAINER_ENGINE) login $(REGISTRY)
 
-# Show help
-help:
-	@echo "Available targets:"
-	@echo "  build          - Build all images"
-	@echo "  amazonlinux    - Build Amazon Linux images"
-	@echo "  centos         - Build CentOS images"
-	@echo "  rockylinux     - Build Rocky Linux images"
-	@echo "  almalinux      - Build AlmaLinux images"
-	@echo "  oraclelinux    - Build Oracle Linux images"
-	@echo "  debian         - Build Debian images"
-	@echo "  fedora         - Build Fedora images"
-	@echo "  ubuntu         - Build Ubuntu images"
-	@echo "  opensuse       - Build openSUSE Leap images"
-	@echo "  archlinux      - Build Arch Linux images"
-	@echo "  test           - Test specific image (use IMAGE=name:tag)"
-	@echo "  list           - List all built images"
-	@echo "  sizes          - Show image sizes"
-	@echo "  clean          - Remove all built images"
-	@echo "  clean-dangling - Remove dangling images"
-	@echo "  login          - Login to registry"
-	@echo "  help           - Show this help"
-	@echo ""
-	@echo "Variables:"
-	@echo "  CONTAINER_ENGINE - Container engine (default: podman)"
-	@echo "  REGISTRY         - Registry URL (default: docker.io)"
-	@echo "  NAMESPACE        - Registry namespace (default: mpaivabarbosa)"
-
-.PHONY: build amazonlinux centos rockylinux almalinux oraclelinux debian fedora ubuntu opensuse archlinux test list sizes clean clean-dangling login help
+help: ## Show this help
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed -E 's/:.*## /\t/' | expand -t 18
+	@echo "One distribution: make $(firstword $(DISTROS)), and so on for: $(wordlist 2,99,$(DISTROS))"
+	@echo "Variables: CONTAINER_ENGINE=$(CONTAINER_ENGINE) REGISTRY=$(REGISTRY) NAMESPACE=$(NAMESPACE)"

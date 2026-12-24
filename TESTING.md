@@ -16,22 +16,12 @@ pip install molecule 'molecule-plugins[podman]'
 ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
-### Build Specific Distribution
+### Build Images
 
 ```bash
-# Build latest versions
-make amazonlinux    # Amazon Linux 2023
-make rockylinux     # Rocky Linux 8, 9, 10
-make almalinux      # AlmaLinux 8, 9, 10
-make oraclelinux    # Oracle Linux 8, 9, 10
-make debian         # Debian 12, 13
-make fedora         # Fedora 31, 32, 36-45
-make ubuntu         # Ubuntu 18.04-24.04, 26.04
-make opensuse       # openSUSE Leap 15.4-15.6, 16.0, 16.1
-make archlinux      # Arch Linux (rolling)
-
-# Build all images
-make build
+make ubuntu                              # All supported releases of one distribution
+./scripts/build-image.sh ubuntu 24.04    # One image
+make build                               # All supported images
 ```
 
 ### Test Individual Image
@@ -75,12 +65,12 @@ podman login docker.io
 podman info
 
 # Test simple build
-podman build -t test ./images/debian-family/ubuntu/24.04
+./scripts/build-image.sh ubuntu 24.04
 ```
 
 ## Testing Workflow
 
-1. **Build locally**: `make build`
+1. **Build locally**: `./scripts/build-image.sh <os> <version>`
 2. **Smoke test**: `./scripts/test-image.sh <os> <version>`
 3. **Run Molecule**: `./scripts/molecule-test.sh <os> <version>`
 4. **Clean up**: `make clean`
