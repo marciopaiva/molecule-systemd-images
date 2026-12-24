@@ -1,0 +1,4 @@
+# DL3008, DL3037, DL3041: packages stay unpinned on purpose, weekly rebuilds pick up updates
+# DL3006: the base image tag comes from versions.json
+# DL3003: cd inside one RUN keeps the clean-up in a single layer
+ignored: [DL3003, DL3006, DL3008, DL3037, DL3041]

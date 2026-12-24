@@ -1,0 +1,547 @@
+{
+  "namespace": "mpaivabarbosa",
+  "distros": {
+    "amazonlinux": {
+      "title": "Amazon Linux",
+      "family": "rhel",
+      "intro": "Amazon Linux images with systemd, for testing roles that target AWS.",
+      "notes": [],
+      "removed": [
+        "2"
+      ],
+      "images": [
+        {
+          "version": "2023",
+          "base": "amazonlinux:2023",
+          "python": "3.9",
+          "eol": "2029-06",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "centos": {
+      "title": "CentOS",
+      "family": "rhel",
+      "intro": "CentOS Linux 8 image with systemd, kept for roles that still have to support it. CentOS Linux is end-of-life. For new work use [Rocky Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-rockylinux) or [AlmaLinux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-almalinux).",
+      "notes": [
+        "Packages come from `vault.centos.org`, which no longer changes.",
+        "There is no maintained `latest` tag. The one on Docker Hub dates from 2020, so always use `8`."
+      ],
+      "removed": [
+        "7",
+        "latest"
+      ],
+      "images": [
+        {
+          "version": "8",
+          "base": "centos:8",
+          "python": "3.6",
+          "eol": "2021-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        }
+      ]
+    },
+    "rockylinux": {
+      "title": "Rocky Linux",
+      "family": "rhel",
+      "intro": "Rocky Linux images with systemd, for testing roles that target RHEL and compatible systems.",
+      "notes": [
+        "Version 8 ships Python 3.6, which current ansible-core releases no longer support on managed hosts. See the ansible-core section above."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "10",
+          "base": "rockylinux/rockylinux:10",
+          "python": "3.12",
+          "eol": "2035-05",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "9",
+          "base": "rockylinux:9",
+          "python": "3.9",
+          "eol": "2032-05",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "8",
+          "base": "rockylinux:8",
+          "python": "3.6",
+          "eol": "2029-05",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "almalinux": {
+      "title": "AlmaLinux",
+      "family": "rhel",
+      "intro": "AlmaLinux images with systemd, for testing roles that target RHEL and compatible systems.",
+      "notes": [
+        "Version 8 ships Python 3.6, which current ansible-core releases no longer support on managed hosts. See the ansible-core section above."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "10",
+          "base": "almalinux:10",
+          "python": "3.12",
+          "eol": "2035-05",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "9",
+          "base": "almalinux:9",
+          "python": "3.9",
+          "eol": "2032-05",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "8",
+          "base": "almalinux:8",
+          "python": "3.6",
+          "eol": "2029-05",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "oraclelinux": {
+      "title": "Oracle Linux",
+      "family": "rhel",
+      "intro": "Oracle Linux images with systemd, for testing roles that target Oracle Linux and RHEL.",
+      "notes": [
+        "Version 8 ships Python 3.6, which current ansible-core releases no longer support on managed hosts. See the ansible-core section above."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "10",
+          "base": "oraclelinux:10",
+          "python": "3.12",
+          "eol": "2035-06",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "9",
+          "base": "oraclelinux:9",
+          "python": "3.9",
+          "eol": "2032-06",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "8",
+          "base": "oraclelinux:8",
+          "python": "3.6",
+          "eol": "2029-07",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "debian": {
+      "title": "Debian",
+      "family": "debian",
+      "intro": "Debian images with systemd, for testing Ansible roles with Molecule.",
+      "notes": [
+        "`python3-apt` is installed, so the `ansible.builtin.apt` module works without extra steps.",
+        "The package index is not kept in the image. Use `update_cache: true` on the first `apt` task."
+      ],
+      "removed": [
+        "11",
+        "10",
+        "9"
+      ],
+      "images": [
+        {
+          "version": "13",
+          "base": "debian:13",
+          "python": "3.13",
+          "eol": "2030-06",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "12",
+          "base": "debian:12",
+          "python": "3.11",
+          "eol": "2028-06",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        }
+      ]
+    },
+    "fedora": {
+      "title": "Fedora",
+      "family": "rhel",
+      "intro": "Fedora images with systemd, for testing roles against recent software and upcoming RHEL features.",
+      "notes": [
+        "Fedora supports each release for about 13 months, so expect tags to reach end-of-life quickly."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "45",
+          "base": "fedora:45",
+          "python": "3.15",
+          "eol": "2027-12",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "44",
+          "base": "fedora:44",
+          "python": "3.14",
+          "eol": "2027-06",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "43",
+          "base": "fedora:43",
+          "python": "3.14",
+          "eol": "2026-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "42",
+          "base": "fedora:42",
+          "python": "3.13",
+          "eol": "2026-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "41",
+          "base": "fedora:41",
+          "python": "3.13",
+          "eol": "2025-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "40",
+          "base": "fedora:40",
+          "python": "3.12",
+          "eol": "2025-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "39",
+          "base": "fedora:39",
+          "python": "3.12",
+          "eol": "2024-11",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "38",
+          "base": "fedora:38",
+          "python": "3.11",
+          "eol": "2024-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "37",
+          "base": "fedora:37",
+          "python": "3.11",
+          "eol": "2023-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "36",
+          "base": "fedora:36",
+          "python": "3.10",
+          "eol": "2023-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "32",
+          "base": "fedora:32",
+          "python": "3.8",
+          "eol": "2021-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "31",
+          "base": "fedora:31",
+          "python": "3.7",
+          "eol": "2020-11",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        }
+      ]
+    },
+    "ubuntu": {
+      "title": "Ubuntu",
+      "family": "debian",
+      "intro": "Ubuntu LTS images with systemd, for testing Ansible roles with Molecule.",
+      "notes": [
+        "Only LTS releases are added. The dates are for standard support, without Ubuntu Pro.",
+        "`python3-apt` is installed, so the `ansible.builtin.apt` module works without extra steps.",
+        "The package index is not kept in the image. Use `update_cache: true` on the first `apt` task."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "26.04",
+          "base": "ubuntu:26.04",
+          "python": "3.14",
+          "eol": "2031-05",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "24.04",
+          "base": "ubuntu:24.04",
+          "python": "3.12",
+          "eol": "2029-05",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "22.04",
+          "base": "ubuntu:22.04",
+          "python": "3.10",
+          "eol": "2027-06",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "23.04",
+          "base": "ubuntu:23.04",
+          "python": "3.11",
+          "eol": "2024-01",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "21.04",
+          "base": "ubuntu:21.04",
+          "python": "3.9",
+          "eol": "2022-01",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "20.04",
+          "base": "ubuntu:20.04",
+          "python": "3.8",
+          "eol": "2025-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "19.10",
+          "base": "ubuntu:19.10",
+          "python": "3.7",
+          "eol": "2020-07",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "18.04",
+          "base": "ubuntu:18.04",
+          "python": "3.6",
+          "eol": "2023-05",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        }
+      ]
+    },
+    "opensuse": {
+      "title": "openSUSE Leap",
+      "family": "suse",
+      "intro": "openSUSE Leap images with systemd, for testing roles that target openSUSE and SUSE Linux Enterprise.",
+      "notes": [
+        "The `zypper` module is part of the `community.general` collection, so add it to your `requirements.yml`.",
+        "The `ansible` user gets sudo from `/etc/sudoers.d/ansible`, not from a `wheel` group.",
+        "Leap 16 keeps its default sudo policy in `/usr/etc/sudoers`."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "16.1",
+          "base": "opensuse/leap:16.1",
+          "python": "3.13",
+          "eol": "2028-11",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "16.0",
+          "base": "opensuse/leap:16.0",
+          "python": "3.13",
+          "eol": "2027-10",
+          "status": "supported",
+          "arch": [
+            "amd64",
+            "arm64"
+          ]
+        },
+        {
+          "version": "15.6",
+          "base": "opensuse/leap:15.6",
+          "python": "3.6",
+          "eol": "2026-04",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "15.5",
+          "base": "opensuse/leap:15.5",
+          "python": "3.6",
+          "eol": "2024-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        },
+        {
+          "version": "15.4",
+          "base": "opensuse/leap:15.4",
+          "python": "3.6",
+          "eol": "2023-12",
+          "status": "frozen",
+          "arch": [
+            "amd64"
+          ]
+        }
+      ]
+    },
+    "archlinux": {
+      "title": "Arch Linux",
+      "family": "arch",
+      "intro": "Arch Linux image with systemd, for testing roles against a rolling release.",
+      "notes": [
+        "The `pacman` module is part of the `community.general` collection, so add it to your `requirements.yml`.",
+        "Update the whole system (`update_cache: true` and `upgrade: true`) before installing packages. Arch does not support partial upgrades."
+      ],
+      "removed": [],
+      "images": [
+        {
+          "version": "latest",
+          "base": "archlinux:latest",
+          "python": "rolling",
+          "eol": "rolling",
+          "latest": true,
+          "status": "supported",
+          "arch": [
+            "amd64"
+          ]
+        }
+      ]
+    }
+  }
+}
