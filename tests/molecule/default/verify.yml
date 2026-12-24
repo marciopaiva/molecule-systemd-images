@@ -1,0 +1,15 @@
+---
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Collect service state
+      ansible.builtin.service_facts:
+
+    - name: Check facts and the test service
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.service_mgr == 'systemd'
+          - ansible_facts.default_ipv4.address is defined
+          - ansible_facts.services['molecule-test.service'].state == 'running'
+          - ansible_facts.services['molecule-test.service'].status == 'enabled'

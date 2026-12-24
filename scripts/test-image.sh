@@ -1,71 +1,56 @@
 #!/bin/bash
-# Test a specific container image
+# Smoke test one image: systemd boots, sudo works, expected tools are present.
 
-set -e
+set -euo pipefail
 
 CONTAINER_ENGINE="${CONTAINER_ENGINE:-podman}"
 REGISTRY="${REGISTRY:-docker.io}"
 NAMESPACE="${NAMESPACE:-mpaivabarbosa}"
 
-usage() {
+if [ $# -ne 2 ]; then
     echo "Usage: $0 <os> <version>"
     echo "Example: $0 ubuntu 24.04"
     exit 1
-}
-
-if [ $# -ne 2 ]; then
-    usage
 fi
 
 OS=$1
 VERSION=$2
-IMAGE_NAME="${REGISTRY}/${NAMESPACE}/molecule-systemd-${OS}:${VERSION}"
+IMAGE="${REGISTRY}/${NAMESPACE}/molecule-systemd-${OS}:${VERSION}"
+CONTAINER="smoketest-${OS}-${VERSION}-$$"
 
-echo "🧪 Testing image: ${IMAGE_NAME}"
+cleanup() { "$CONTAINER_ENGINE" rm -f "$CONTAINER" >/dev/null 2>&1 || true; }
+trap cleanup EXIT
 
-# Test 1: Basic run
-echo "Test 1: Basic container run"
-if ${CONTAINER_ENGINE} run --rm "${IMAGE_NAME}" /bin/bash -c "echo 'Container runs successfully'"; then
-    echo "✅ Basic run test passed"
-else
-    echo "❌ Basic run test failed"
+fail() {
+    echo "❌ ${IMAGE}: $1" >&2
+    [ -n "${GITHUB_ACTIONS:-}" ] && echo "::error::${OS}:${VERSION}: $1"
+    "$CONTAINER_ENGINE" logs "$CONTAINER" 2>&1 | tail -30 >&2 || true
     exit 1
-fi
+}
 
-# Test 2: Systemd availability
-echo "Test 2: Systemd availability"
-if ${CONTAINER_ENGINE} run --rm "${IMAGE_NAME}" /bin/bash -c "which systemctl"; then
-    echo "✅ Systemd test passed"
-else
-    echo "❌ Systemd test failed"
-    exit 1
-fi
+echo "🧪 Testing image: ${IMAGE}"
+"$CONTAINER_ENGINE" run -d --name "$CONTAINER" --privileged \
+    -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /tmp --tmpfs /run \
+    "$IMAGE" >/dev/null || fail "container did not start"
 
-# Test 3: Python availability
-echo "Test 3: Python availability"
-if ${CONTAINER_ENGINE} run --rm "${IMAGE_NAME}" /bin/bash -c "python3 --version"; then
-    echo "✅ Python test passed"
-else
-    echo "❌ Python test failed"
-    exit 1
-fi
+STATUS=""
+for _ in $(seq 1 30); do
+    STATUS=$("$CONTAINER_ENGINE" exec "$CONTAINER" systemctl is-system-running 2>/dev/null || true)
+    case "$STATUS" in running | degraded) break ;; esac
+    sleep 2
+done
+case "$STATUS" in
+    running | degraded) echo "✅ systemd is up (${STATUS})" ;;
+    *) fail "systemd did not reach a ready state (last status: ${STATUS:-none})" ;;
+esac
 
-# Test 4: Ansible user
-echo "Test 4: Ansible user"
-if ${CONTAINER_ENGINE} run --rm "${IMAGE_NAME}" /bin/bash -c "id ansible"; then
-    echo "✅ Ansible user test passed"
-else
-    echo "❌ Ansible user test failed"
-    exit 1
-fi
+WHO=$("$CONTAINER_ENGINE" exec "$CONTAINER" su - ansible -c "sudo -n whoami" 2>&1 || true)
+[ "$WHO" = root ] || fail "passwordless sudo for ansible failed: ${WHO}"
+echo "✅ passwordless sudo for the ansible user"
 
-# Test 5: Sudo privileges
-echo "Test 5: Sudo privileges"
-if ${CONTAINER_ENGINE} run --rm "${IMAGE_NAME}" /bin/bash -c "sudo -u ansible sudo -n true"; then
-    echo "✅ Sudo test passed"
-else
-    echo "❌ Sudo test failed"
-    exit 1
-fi
+for tool in python3 pip3 sudo su bash vim ip ps sysctl systemctl; do
+    "$CONTAINER_ENGINE" exec "$CONTAINER" bash -c "command -v $tool" >/dev/null || fail "missing command: $tool"
+done
+echo "✅ expected tools present, $("$CONTAINER_ENGINE" exec "$CONTAINER" python3 --version)"
 
-echo "🎉 All tests passed for ${IMAGE_NAME}!"
+echo "🎉 All tests passed for ${IMAGE}"

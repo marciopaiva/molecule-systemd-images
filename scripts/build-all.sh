@@ -1,7 +1,17 @@
 #!/bin/bash
 # Build all container images
+# Usage: ./scripts/build-all.sh [CONTAINER_ENGINE=docker] [REGISTRY=...] [NAMESPACE=...]
 
 set -e
+
+cd "$(dirname "$0")/.."
+
+for arg in "$@"; do
+    case "$arg" in
+        CONTAINER_ENGINE=* | REGISTRY=* | NAMESPACE=*) export "${arg?}" ;;
+        *) echo "Unknown argument: $arg" >&2; exit 1 ;;
+    esac
+done
 
 REGISTRY="${REGISTRY:-docker.io}"
 NAMESPACE="${NAMESPACE:-mpaivabarbosa}"
