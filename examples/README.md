@@ -7,7 +7,6 @@ This directory contains example configurations for using the Molecule Systemd Im
 Complete example configuration file showing:
 
 - **Modern distributions** - Latest recommended versions
-- **Legacy distributions** - For compatibility testing
 - **Optimized settings** - Best practices for the Molecule containers driver
 - **Full test sequence** - Complete testing workflow
 
@@ -32,8 +31,8 @@ Complete example configuration file showing:
 ## Platform Selection
 
 **For comprehensive testing:**
-- Use all 6 distribution families (29 total images)
-- Covers major Linux families (RHEL, Debian, Fedora)
+- Use one platform per distribution, as in `molecule.yml`
+- Images with Python 3.8 or older need ansible-core 2.16, so keep them in a separate scenario or CI job. See [Choosing an ansible-core version](../README.md#choosing-an-ansible-core-version)
 
 **For focused testing:**
 - Choose 2-3 key distributions

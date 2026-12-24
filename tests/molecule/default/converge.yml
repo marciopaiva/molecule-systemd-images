@@ -1,0 +1,45 @@
+---
+- name: Converge
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    # Fedora 31 and 32 sometimes wait 90 seconds for the disk behind /tmp and /run
+    - name: Wait for systemd to finish booting
+      ansible.builtin.command: systemctl is-system-running
+      register: boot
+      until: boot.stdout in ['running', 'degraded']
+      retries: 75
+      delay: 2
+      changed_when: false
+      failed_when: boot.stdout not in ['running', 'degraded']
+
+    - name: Gather facts
+      ansible.builtin.setup:
+
+    # zypper and pacman modules live in community.general, which is not needed here
+    - name: Install a package with the distribution package manager
+      ansible.builtin.package:
+        name: tree
+        state: present
+        update_cache: true
+      when: ansible_facts.pkg_mgr in ['apt', 'dnf', 'dnf5']
+
+    - name: Install a test service
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/molecule-test.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Molecule test service
+          [Service]
+          ExecStart=/bin/sleep infinity
+          [Install]
+          WantedBy=multi-user.target
+
+    - name: Enable and start the test service
+      ansible.builtin.systemd:
+        name: molecule-test.service
+        state: started
+        enabled: true
+        daemon_reload: true

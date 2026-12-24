@@ -1,117 +1,108 @@
-# openSUSE Leap Container Images for Molecule
+# openSUSE Leap with systemd for Ansible Molecule
 
-![openSUSE Leap](https://img.shields.io/badge/openSUSE%20Leap-16.0-73ba25?logo=opensuse)
+![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-opensuse?logo=docker&label=pulls)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-opensuse/16.1?logo=docker&label=size)
 
-Pre-built openSUSE Leap container images for testing Ansible roles using Molecule.
+openSUSE Leap images with systemd, for testing roles that target openSUSE and SUSE Linux Enterprise.
 
-## Available Tags
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-**LTS Releases:**
-- `latest`, `16.0` - openSUSE Leap 16.0 (until 2031)
-- `15.6` - openSUSE Leap 15.6 (until 2025-12)
-- `15.5` - openSUSE Leap 15.5 (until 2024-12)
-- `15.4` - openSUSE Leap 15.4 (until 2023-12)
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-## Features
+## Tags
 
-- **systemd** enabled and configured
-- **Python 3** and **pip** pre-installed
-- **ansible** user with passwordless sudo
-- Optimized for Molecule testing
+Supported releases, rebuilt and tested every week:
 
-## Why openSUSE Leap?
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `16.1` | 3.13 | current | 2028-11 | amd64 |
+| `16.0` | 3.13 | current | 2027-10 | amd64 |
 
-- ✅ **Enterprise Foundation** - Based on SUSE Linux Enterprise (SLE)
-- ✅ **Stability** - 18-month support cycle per version
-- ✅ **Professional Use** - Widely used in corporate environments
-- ✅ **YaST Integration** - Powerful system configuration tool
-- ✅ **Btrfs by Default** - Advanced filesystem features
+### End-of-life tags
 
-## Use Cases
+These releases get no security fixes from the distribution. Use them only for roles that still have to support them.
 
-- Testing roles for SUSE Linux Enterprise environments
-- SAP workload compatibility testing
-- Zypper package manager testing
-- Enterprise Linux (non-RHEL) validation
-- openSUSE/SUSE-specific application testing
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `15.6` | 3.6 | 2.16 | 2026-04 | amd64 |
+| `15.5` | 3.6 | 2.16 | 2024-12 | amd64 |
+| `15.4` | 3.6 | 2.16 | 2023-12 | amd64 |
 
-## Image Sizes
+## Choosing an ansible-core version
 
-| Tag | Size | Python Version | systemd Version | Support Until |
-|-----|------|----------------|----------------|---------------|
-| 16.0 | ~378MB | 3.13 | 257+ | 2031 |
-| 15.6 | ~180MB | 3.6 | 254+ | December 2025 |
-| 15.5 | ~175MB | 3.6 | 249+ | December 2024 |
-| 15.4 | ~170MB | 3.6 | 249+ | December 2023 |
-
-## Package Management
+Current ansible-core releases need Python 3.9 or newer on the managed host. For `15.6`, `15.5`, `15.4`, install ansible-core 2.16, which needs Python 3.11 or 3.12 on the machine that runs Molecule:
 
 ```bash
-# Inside container - using zypper
-zypper refresh                    # Update repository metadata
-zypper install package_name       # Install package
-zypper search keyword             # Search packages
-zypper update                     # Update all packages
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
 ```
 
-## Common Issues
+With a newer release, fact gathering fails with `Ansible requires Python 3.9 or newer on the target` or a Python syntax error.
 
-**Issue: Group 'wheel' not found**
+## Use with Molecule
+
 ```bash
-# openSUSE doesn't use 'wheel' group by default
-# These images use sudoers.d for ansible user
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
-**Issue: Zypper lock errors**
-```bash
-# Wait for zypper processes to complete
-# Or use: zypper --non-interactive
-```
-
-## Differences from RHEL/Debian
-
-| Feature | openSUSE | RHEL/CentOS | Debian/Ubuntu |
-|---------|----------|-------------|---------------|
-| Package Manager | zypper | yum/dnf | apt |
-| Init System | systemd | systemd | systemd |
-| Default Filesystem | Btrfs | XFS | ext4 |
-| Config Tool | YaST | - | debconf |
-| Release Cycle | 12-18 months | ~3 years | 2 years (stable) |
-
-## Links
-
-- [openSUSE Official](https://www.opensuse.org/)
-- [openSUSE Leap Docs](https://doc.opensuse.org/)
-- [Zypper Cheat Sheet](https://en.opensuse.org/SDB:Zypper_usage)
-- [SUSE Package Hub](https://packagehub.suse.com/)
-
-## Usage Example
+`molecule/default/molecule.yml`:
 
 ```yaml
----
+driver:
+  name: containers
+
 platforms:
-  - name: opensuse-15-6
-    image: docker.io/mpaivabarbosa/molecule-systemd-opensuse:15.6
-    pre_build_image: true
+  - name: opensuse-16-1
+    image: docker.io/mpaivabarbosa/molecule-systemd-opensuse:16.1
     privileged: true
-    command: /usr/lib/systemd/systemd
     volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    pre_build_image: true
+    override_command: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
 ```
 
-## About openSUSE Leap
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
 
-openSUSE Leap is a stable, community-supported Linux distribution based on SUSE Linux Enterprise (SLE). 
+## Run without Molecule
 
-- **Release Cycle**: 12-18 months support per version
-- **Use Cases**: Enterprise servers, workstations, development
-- **Package Manager**: zypper (RPM-based)
-- **Init System**: systemd
+```bash
+podman run -d --name opensuse --privileged docker.io/mpaivabarbosa/molecule-systemd-opensuse:16.1
+podman exec opensuse systemctl is-system-running
+podman exec -it opensuse bash
+```
 
-## Docker Hub
+With Docker, also share the host cgroup namespace:
 
-https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-opensuse
+```bash
+docker run -d --name opensuse --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-opensuse:16.1
+```
 
-## Source Code
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
 
-https://github.com/marciopaiva/molecule-systemd-images
+## What is included
+
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
+
+## Notes
+
+- The `zypper` module is part of the `community.general` collection, so add it to your `requirements.yml`.
+- The `ansible` user gets sudo from `/etc/sudoers.d/ansible`, not from a `wheel` group.
+- Leap 16 keeps its default sudo policy in `/usr/etc/sudoers`.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.

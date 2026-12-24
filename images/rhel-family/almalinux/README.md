@@ -1,85 +1,97 @@
-# AlmaLinux Images
+# AlmaLinux with systemd for Ansible Molecule
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-almalinux?logo=docker&label=pulls)
-![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-almalinux/latest?logo=docker&label=size)
-![AlmaLinux](https://img.shields.io/badge/almalinux-10-lightblue?logo=almalinux)
-![Systemd](https://img.shields.io/badge/systemd-enabled-green?logo=systemd)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-almalinux/10?logo=docker&label=size)
 
-AlmaLinux is an open-source, community-driven Linux operating system that fills the gap left by the discontinuation of the CentOS Linux stable release.
+AlmaLinux images with systemd, for testing roles that target RHEL and compatible systems.
 
-**Repository:** https://github.com/marciopaiva/molecule-systemd-images
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-## Available Tags
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-- `latest`, `10` - AlmaLinux 10 (recommended)
-- `9` - AlmaLinux 9
-- `8` - AlmaLinux 8
+## Tags
 
-## Usage
+Supported releases, rebuilt and tested every week:
+
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `10` | 3.12 | current | 2035-05 | amd64 |
+| `9` | 3.9 | current | 2032-05 | amd64 |
+| `8` | 3.6 | 2.16 | 2029-05 | amd64 |
+
+## Choosing an ansible-core version
+
+Current ansible-core releases need Python 3.9 or newer on the managed host. For `8`, install ansible-core 2.16, which needs Python 3.11 or 3.12 on the machine that runs Molecule:
+
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
+```
+
+With a newer release, fact gathering fails with `Ansible requires Python 3.9 or newer on the target` or a Python syntax error.
+
+## Use with Molecule
+
+```bash
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
+```
+
+`molecule/default/molecule.yml`:
 
 ```yaml
+driver:
+  name: containers
+
 platforms:
   - name: almalinux-10
-    image: mpaivabarbosa/molecule-systemd-almalinux:10
+    image: docker.io/mpaivabarbosa/molecule-systemd-almalinux:10
+    privileged: true
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
     pre_build_image: true
+    override_command: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
 ```
 
-## Features
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
 
-- Systemd enabled
-- Python 3 installed
-- Ansible user with sudo privileges
-- Optimized for Molecule testing
+## Run without Molecule
 
-## Why AlmaLinux?
-
-- ✅ **1:1 Binary Compatible** with RHEL
-- ✅ **Community Driven** - Owned and governed by the community
-- ✅ **Long-term Support** - ~10 years per major version
-- ✅ **Free Forever** - No license costs
-- ✅ **CentOS Replacement** - Drop-in replacement for CentOS Linux
-
-## Use Cases
-
-- Testing roles for RHEL environments without licensing
-- Migrating from CentOS Linux
-- Enterprise application compatibility testing
-- CI/CD pipelines requiring RHEL-like systems
-
-## Image Sizes
-
-| Tag | Size | Python Version | systemd Version |
-|-----|------|----------------|----------------|
-| 10  | ~300MB | 3.12 | 259+ |
-| 9   | ~280MB | 3.9  | 252+ |
-| 8   | ~260MB | 3.6  | 239+ |
-
-## Common Issues
-
-**Issue: SELinux in container**
-```yaml
-# SELinux is disabled by default in containers
-# If needed, add: --security-opt label=disable
+```bash
+podman run -d --name almalinux --privileged docker.io/mpaivabarbosa/molecule-systemd-almalinux:10
+podman exec almalinux systemctl is-system-running
+podman exec -it almalinux bash
 ```
 
-**Issue: Systemd fails to start**
-```yaml
-# Ensure proper cgroup configuration
-platforms:
-  - name: almalinux
-    privileged: true
+With Docker, also share the host cgroup namespace:
+
+```bash
+docker run -d --name almalinux --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-almalinux:10
 ```
 
-## Links
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
 
-- [AlmaLinux Official](https://almalinux.org/)
-- [AlmaLinux Wiki](https://wiki.almalinux.org/)
-- [Release Notes](https://wiki.almalinux.org/release-notes/)
-- [Package Repository](https://repo.almalinux.org/)
+## What is included
 
-## Important Note
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
 
-⚠️ **These images are designed for testing purposes only and should NOT be used in production environments.** The configuration is optimized for Molecule testing scenarios and may not be suitable for secure production deployments.
+## Notes
+
+- Version 8 ships Python 3.6, which current ansible-core releases no longer support on managed hosts. See the ansible-core section above.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.

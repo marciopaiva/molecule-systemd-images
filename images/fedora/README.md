@@ -1,89 +1,116 @@
-# Fedora Images
+# Fedora with systemd for Ansible Molecule
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-fedora?logo=docker&label=pulls)
-![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-fedora/latest?logo=docker&label=size)
-![Fedora](https://img.shields.io/badge/fedora-44-blue?logo=fedora)
-![Systemd](https://img.shields.io/badge/systemd-enabled-green?logo=systemd)
+![Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-fedora/45?logo=docker&label=size)
 
-Container images for testing Ansible roles with Molecule using Fedora distributions.
+Fedora images with systemd, for testing roles against recent software and upcoming RHEL features.
 
-**Repository:** https://github.com/marciopaiva/molecule-systemd-images
+⚠️ **For testing only.** These images run systemd in a privileged container and give the `ansible` user passwordless sudo. Do not use them in production.
 
-## Available Tags
+Source and issues: [github.com/marciopaiva/molecule-systemd-images](https://github.com/marciopaiva/molecule-systemd-images)
 
-**Current Releases:**
-- `latest`, `44` - Fedora 44 (recommended)
-- `43` - Fedora 43
-- `42` - Fedora 42
-- `41` - Fedora 41
-- `40` - Fedora 40
-- `39` - Fedora 39
-- `38` - Fedora 38
-- `37` - Fedora 37
-- `36` - Fedora 36
+## Tags
 
-**Legacy/EOL Releases:**
-- `32` - Fedora 32 (EOL)
-- `31` - Fedora 31 (EOL)
+Supported releases, rebuilt and tested every week:
 
-## Why Fedora?
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `latest`, `45` | 3.15 | 2.22 or newer | 2027-12 | amd64 |
+| `44` | 3.14 | current | 2027-06 | amd64 |
 
-- ✅ **Cutting Edge** - Latest software packages and kernel
-- ✅ **Upstream First** - Features land here before RHEL
-- ✅ **Fast Release Cycle** - New version every ~6 months
-- ✅ **SELinux Enforcing** - Security-enhanced by default
-- ✅ **Innovation Hub** - Testing ground for Red Hat technologies
+### End-of-life tags
 
-## Use Cases
+These releases get no security fixes from the distribution. Use them only for roles that still have to support them.
 
-- Testing with the latest software versions
-- Development and early feature testing
-- Validating compatibility with upcoming RHEL features
-- Modern toolchain and library testing
-- CI/CD for forward-compatibility
+| Tag | Python | ansible-core | Upstream support ends | Platforms |
+|---|---|---|---|---|
+| `43` | 3.14 | current | 2026-12 | amd64 |
+| `42` | 3.13 | current | 2026-05 | amd64 |
+| `41` | 3.13 | current | 2025-12 | amd64 |
+| `40` | 3.12 | current | 2025-05 | amd64 |
+| `39` | 3.12 | current | 2024-11 | amd64 |
+| `38` | 3.11 | current | 2024-05 | amd64 |
+| `37` | 3.11 | current | 2023-12 | amd64 |
+| `36` | 3.10 | current | 2023-05 | amd64 |
+| `32` | 3.8 | 2.16 to 2.19 | 2021-05 | amd64 |
+| `31` | 3.7 | 2.16 | 2020-11 | amd64 |
 
-## Usage
+## Choosing an ansible-core version
+
+`45` has Python 3.15, which needs ansible-core 2.22 or newer. That release needs Python 3.13 or newer on the machine that runs Molecule. On an older Python, `pip` silently installs an older ansible-core, and every module fails with `Module result deserialization failed`.
+
+Current ansible-core releases need Python 3.9 or newer on the managed host. For `32`, `31`, install ansible-core 2.16, which needs Python 3.11 or 3.12 on the machine that runs Molecule:
+
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
+```
+
+With a newer release, fact gathering fails with `Ansible requires Python 3.9 or newer on the target` or a Python syntax error.
+
+## Use with Molecule
+
+```bash
+pip install molecule 'molecule-plugins[podman]'
+ansible-galaxy collection install containers.podman community.docker ansible.posix
+```
+
+`molecule/default/molecule.yml`:
 
 ```yaml
+driver:
+  name: containers
+
 platforms:
-  - name: fedora-44
-    image: mpaivabarbosa/molecule-systemd-fedora:44
+  - name: fedora-45
+    image: docker.io/mpaivabarbosa/molecule-systemd-fedora:45
+    privileged: true
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    privileged: true
     pre_build_image: true
+    override_command: false
+
+provisioner:
+  name: ansible
+  config_options:
+    defaults:
+      remote_user: ansible
+
+verifier:
+  name: ansible
 ```
 
-## Features
+Set `become: true` in your playbook when a task needs root, then run `molecule test`.
 
-- Systemd enabled (latest version)
-- Python 3.14 (Fedora 44) / 3.13 (Fedora 43)
-- DNF package manager
-- Ansible user with sudo privileges
-- Optimized for Molecule testing
-- SELinux available (permissive in containers)
+## Run without Molecule
 
-## Common Issues
-
-**Issue: DNF is slow**
 ```bash
-# Use faster mirrors
-RUN echo "fastestmirror=1" >> /etc/dnf/dnf.conf
+podman run -d --name fedora --privileged docker.io/mpaivabarbosa/molecule-systemd-fedora:45
+podman exec fedora systemctl is-system-running
+podman exec -it fedora bash
 ```
 
-**Issue: Package not found**
+With Docker, also share the host cgroup namespace:
+
 ```bash
-# Enable additional repositories
-RUN dnf install -y fedora-repos-rawhide
+docker run -d --name fedora --privileged --cgroupns=host \
+  -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /tmp \
+  mpaivabarbosa/molecule-systemd-fedora:45
 ```
 
-## Links
+`degraded` is a normal state here: some kernel mounts cannot start inside a container.
 
-- [Fedora Official](https://getfedora.org/)
-- [Fedora Docs](https://docs.fedoraproject.org/)
-- [Fedora Packages](https://packages.fedoraproject.org/)
-- [Fedora Magazine](https://fedoramagazine.org/)
+## What is included
 
-## Important Note
+- systemd as the default command
+- Python 3 and pip
+- An `ansible` user with passwordless sudo
+- `bash`, `vim`, `ip`, `ps` and `sysctl`
 
-⚠️ **These images are designed for testing purposes only and should NOT be used in production environments.** The configuration is optimized for Molecule testing scenarios and may not be suitable for secure production deployments.
+## Notes
+
+- Fedora supports each release for about 13 months, so expect tags to reach end-of-life quickly.
+- `31` and `32` sometimes need 90 seconds to boot. If a role fails early, wait until `systemctl is-system-running` reports `running` or `degraded`.
+
+## License
+
+MIT for the build files ([LICENSE](https://github.com/marciopaiva/molecule-systemd-images/blob/master/LICENSE)). The packages in the image keep their own licenses.

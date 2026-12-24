@@ -5,20 +5,23 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
-
-    - name: Create Release
-      uses: actions/create-release@v1
-      env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       with:
-        tag_name: ${{ github.ref }}
-        release_name: Release ${{ github.ref }}
-        body_path: RELEASE_NOTES.md
-        draft: false
-        prerelease: false
+        persist-credentials: false
+
+    - name: Create release with this version's notes
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        awk -v head="# Release ${GITHUB_REF_NAME} " \
+          '/^# Release v/ { found = (index($0, head) == 1) } found' RELEASE_NOTES.md > notes.md
+        test -s notes.md || { echo "::error::No section for ${GITHUB_REF_NAME} in RELEASE_NOTES.md"; exit 1; }
+        gh release create "$GITHUB_REF_NAME" --title "Release $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
