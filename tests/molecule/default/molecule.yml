@@ -1,18 +1,17 @@
 ---
-dependency:
-  name: galaxy
-
+# Run through scripts/molecule-test.sh, which sets TEST_IMAGE and TEST_NAME.
 driver:
   name: containers
 
 platforms:
-  - name: test-ubuntu
-    image: mpaivabarbosa/molecule-systemd-ubuntu:24.04
+  - name: ${TEST_NAME}
+    image: ${TEST_IMAGE}
     privileged: true
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     pre_build_image: true
     override_command: false
+    pull: false
 
 provisioner:
   name: ansible
@@ -22,3 +21,12 @@ provisioner:
 
 verifier:
   name: ansible
+
+scenario:
+  test_sequence:
+    - destroy
+    - create
+    - converge
+    - idempotence
+    - verify
+    - destroy
