@@ -109,6 +109,7 @@ docker run -d --name fedora --privileged --cgroupns=host \
 ## Notes
 
 - Fedora supports each release for about 13 months, so expect tags to reach end-of-life quickly.
+- `31` and `32` sometimes need 90 seconds to boot. If a role fails early, wait until `systemctl is-system-running` reports `running` or `degraded`.
 
 ## License
 
