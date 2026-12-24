@@ -15,10 +15,10 @@ Vulnerabilities in distribution packages should be reported to the distribution.
 | Images | Security updates |
 |---|---|
 | Supported releases | Weekly rebuild with the distribution's current packages |
-| End-of-life releases | None from the distribution |
+| Frozen (end-of-life) releases | None, these tags are no longer rebuilt |
 | Tags no longer listed in the README | None |
 
-The [README](../README.md#supported-images) lists which releases are supported and which are end-of-life.
+The [README](../README.md#supported-images) lists which releases are supported and which are frozen.
 
 ## What the Build Does
 
@@ -26,7 +26,7 @@ The [README](../README.md#supported-images) lists which releases are supported a
 - Runs a smoke test and a Molecule scenario before pushing
 - Scans with Trivy for HIGH and CRITICAL findings. The result is in the workflow log and does not block the push
 - Pins GitHub Actions to commit hashes, and Trivy to a version and checksum
-- Makes registry credentials available only after all tests have run
+- Builds and tests without registry credentials. A separate job pushes only images that passed on every architecture
 
 The images are not signed and the builds are not reproducible.
 
@@ -34,5 +34,5 @@ The images are not signed and the builds are not reproducible.
 
 - Run Molecule on a disposable CI runner or a virtual machine
 - Prefer rootless Podman, which limits what a privileged container can reach
-- Pin a digest when you need the exact same image every time, because all tags are rebuilt
+- Pin a digest when you need the exact same image every time, because supported tags are rebuilt every week
 - Scan an image yourself with `trivy image mpaivabarbosa/molecule-systemd-ubuntu:26.04`

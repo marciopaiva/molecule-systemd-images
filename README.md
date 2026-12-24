@@ -76,9 +76,9 @@ Molecule encourages an approach that results in consistently developed roles tha
 ## Supported Images
 
 <!-- images:start -->
-**39 container images** across **10 distributions**: 20 supported releases and 19 end-of-life ones.
+**39 container images** across **10 distributions**: 20 supported releases and 19 frozen ones.
 
-| Distribution | Supported tags | End-of-life tags |
+| Distribution | Supported tags | Frozen tags |
 |---|---|---|
 | [Amazon Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-amazonlinux) | `latest`, `2023` | none |
 | [CentOS](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-centos) | none | `8` |
@@ -90,9 +90,11 @@ Molecule encourages an approach that results in consistently developed roles tha
 | [Ubuntu](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-ubuntu) | `latest`, `26.04`, `24.04`, `22.04` | `23.04`, `21.04`, `20.04`, `19.10`, `18.04` |
 | [openSUSE Leap](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-opensuse) | `latest`, `16.1`, `16.0` | `15.6`, `15.5`, `15.4` |
 | [Arch Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-archlinux) | `latest` | none |
+
+Frozen tags stay on Docker Hub but are no longer rebuilt and get no security fixes.
 <!-- images:end -->
 
-> All images are built, smoke tested, run through a real Molecule scenario and scanned for vulnerabilities in GitHub Actions before being pushed.
+> Supported images are built for amd64 and arm64 (Arch Linux: amd64 only). GitHub Actions rebuilds them every week, and smoke tests them and runs a real Molecule scenario on each architecture before pushing.
 
 ### Choosing an ansible-core version
 
@@ -203,45 +205,21 @@ ansible-galaxy collection install containers.podman community.docker ansible.pos
 
 ## Building Images Locally
 
-Use the included scripts and Makefile:
+You need Podman (or Docker) and Python 3. The list of images comes from [`versions.json`](versions.json).
 
 ```bash
-# Build all images using script
-./scripts/build-all.sh
+make build                          # All supported images
+make ubuntu                         # One distribution
+./scripts/build-image.sh ubuntu 24.04   # One image
+make build-frozen                   # Also the end-of-life releases
+make build CONTAINER_ENGINE=docker  # Use another container engine
 
-# Build using Makefile
-make build
-
-# Build specific distributions
-make amazonlinux    # Amazon Linux images
-make centos         # CentOS images
-make rockylinux     # Rocky Linux images
-make almalinux      # AlmaLinux images
-make oraclelinux    # Oracle Linux images
-make debian         # Debian images
-make fedora         # Fedora images
-make ubuntu         # Ubuntu images
-make opensuse       # openSUSE Leap images
-make archlinux      # Arch Linux image
-
-# Test specific image
-./scripts/test-image.sh ubuntu 24.04
+# Smoke test plus Molecule scenario (needs Python 3.12, or 3.13+ for fedora:45)
 make test IMAGE=ubuntu:24.04
 
-# Run the Molecule scenario used in CI (needs Python 3.12, or 3.13+ for fedora:45)
-./scripts/molecule-test.sh ubuntu 24.04
-
-# List and manage images
-make list           # List built images
-make sizes          # Show image sizes
-make clean          # Clean up
-
-# Use different container engine
-make build CONTAINER_ENGINE=docker
-./scripts/build-all.sh CONTAINER_ENGINE=docker
-
-# Show all available targets
-make help
+make list                           # List built images
+make clean                          # Remove them
+make help                           # Show all targets
 ```
 
 ## Performance Tips
@@ -372,32 +350,25 @@ If migrating from Docker to Podman:
 - **Systemd support** - Full systemd initialization for realistic testing
 - **Ansible ready** - Pre-configured ansible user with sudo privileges
 - **Molecule optimized** - Designed specifically for Molecule (containers driver) testing
-- **Architecture** - Built for amd64
+- **Multi-architecture** - amd64 and arm64 for supported releases, except Arch Linux (amd64 only)
 - **Minimal footprint** - Optimized image sizes with essential packages only
-- **EOL support** - Includes End-of-Life distributions with corrected repositories
+- **EOL support** - End-of-life releases stay available as frozen tags
 - **CI verified** - Every build is smoke tested (systemd boot, sudo, tools), run through Molecule and scanned for vulnerabilities before being pushed
 
 ## Project Structure
 
 ```
 molecule-systemd-images/
-├── images/
-│   ├── rhel-family/     # RHEL-based distributions
-│   │   ├── amazonlinux/
-│   │   ├── centos/
-│   │   ├── rockylinux/
-│   │   ├── almalinux/
-│   │   └── oraclelinux/
-│   ├── debian-family/   # Debian-based distributions
-│   │   ├── debian/
-│   │   └── ubuntu/
-│   ├── fedora/          # Fedora releases
-│   ├── opensuse/        # openSUSE Leap releases
-│   └── archlinux/       # Arch Linux (rolling release)
-├── templates/           # Dockerfile templates
-├── scripts/             # Build and test scripts
+├── versions.json        # Every image: base, Python, end of support, architectures
+├── images/              # One Dockerfile per family
+│   ├── rhel/            # Amazon Linux, CentOS, Rocky, Alma, Oracle Linux, Fedora
+│   ├── debian/          # Debian and Ubuntu
+│   ├── suse/            # openSUSE Leap
+│   └── arch/            # Arch Linux
+├── scripts/             # Build, test and generator scripts
 ├── docs/                # Documentation
-├── tests/               # Test suites
+│   └── dockerhub/       # Docker Hub pages, generated from versions.json
+├── tests/molecule/      # Molecule scenario run against every image
 └── examples/            # Usage examples
 ```
 
@@ -409,7 +380,7 @@ See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for detailed guidelines.
 1. Fork the repository
 2. Create a feature branch
 3. Add new OS versions or improvements
-4. Test with `./scripts/test-image.sh` and `./scripts/molecule-test.sh`
+4. Test with `make test IMAGE=<os>:<version>`
 5. Submit a pull request
 
 ## License

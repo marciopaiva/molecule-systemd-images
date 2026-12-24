@@ -1,3 +1,28 @@
+# Release v3.0.0 - arm64 images and frozen end-of-life releases
+
+## arm64 Support
+
+All supported images except Arch Linux are now published for amd64 and arm64 under the same tags, so they run natively on Apple silicon and ARM servers.
+
+## Breaking: End-of-life Releases Are Frozen
+
+These tags stay on Docker Hub, but are no longer rebuilt and get no fixes:
+
+- CentOS 8
+- Fedora 31, 32 and 36 to 43
+- Ubuntu 18.04, 19.10, 20.04, 21.04 and 23.04
+- openSUSE Leap 15.4, 15.5 and 15.6
+
+Nothing changes for roles that use them today. You can still build them yourself with `./scripts/build-image.sh <os> <version>`.
+
+## For Contributors
+
+- Adding a version is now one entry in `versions.json`
+- One Dockerfile per distribution family
+- `make test IMAGE=ubuntu:24.04` runs the same tests as CI
+
+---
+
 # Release v2.6.0 - Fedora 45, openSUSE Leap 16.1 and real Molecule tests
 
 ## New Images

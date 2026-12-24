@@ -15,82 +15,57 @@ Thank you for your interest in contributing! This document provides guidelines f
 
 ```
 molecule-systemd-images/
-├── images/
-│   ├── rhel-family/     # RHEL-based distributions
-│   ├── debian-family/   # Debian-based distributions
-│   ├── fedora/          # Fedora images
-│   ├── opensuse/        # openSUSE Leap images
-│   └── archlinux/       # Arch Linux image
-├── templates/           # Dockerfile templates
-├── scripts/             # Utility scripts
-├── docs/               # Documentation
-└── tests/              # Test suites
+├── versions.json        # Every image: base, Python, end of support, architectures
+├── images/              # One Dockerfile per family
+│   ├── rhel/            # Amazon Linux, CentOS, Rocky, Alma, Oracle Linux, Fedora
+│   ├── debian/          # Debian and Ubuntu
+│   ├── suse/            # openSUSE Leap
+│   └── arch/            # Arch Linux
+├── scripts/             # Build, test and generator scripts
+├── docs/                # Documentation
+│   └── dockerhub/       # Docker Hub pages, generated from versions.json
+├── tests/molecule/      # Molecule scenario run against every image
+└── examples/            # Usage examples
 ```
 
-## 🐳 Adding New Images
+## 🐳 Adding a New Version
 
-### 1. Choose the Right Family
+1. Add an entry to `versions.json`:
 
-- **RHEL family**: Amazon Linux, CentOS, Rocky Linux, AlmaLinux
-- **Debian family**: Debian, Ubuntu
-- **Fedora**: Fedora releases
+   ```json
+   {
+     "version": "28.04",
+     "base": "ubuntu:28.04",
+     "python": "3.16",
+     "eol": "2033-05",
+     "latest": true,
+     "status": "supported",
+     "arch": ["amd64", "arm64"]
+   }
+   ```
 
-### 2. Create Directory Structure
+   Remove `latest` from the previous version. The CI matrix, the Makefile and the tags follow from this file.
 
-```bash
-# For RHEL family
-mkdir -p images/rhel-family/{os}/{version}
+2. Update the generated documentation: `make readme`
+3. Build and test it: `./scripts/build-image.sh ubuntu 28.04 && make test IMAGE=ubuntu:28.04`
 
-# For Debian family  
-mkdir -p images/debian-family/{os}/{version}
+When a release reaches end-of-life, set its `status` to `frozen`. Its tag stays on Docker Hub but is no longer rebuilt.
 
-# For Fedora
-mkdir -p images/fedora/{version}
-```
-
-### 3. Create Dockerfile
-
-Use existing Dockerfiles as templates. Ensure:
-- Systemd support
-- Ansible user with sudo privileges
-- Essential packages installed
-- Proper EOL repository handling
-
-### 4. Update Build Matrix
-
-Add new versions to `.github/workflows/build.yml`:
-
-```yaml
-- { os: newos, version: "1.0" }
-```
-
-### 5. Test Locally
-
-```bash
-# Build one distribution
-make newos
-
-# Test specific image
-./scripts/test-image.sh newos 1.0
-./scripts/molecule-test.sh newos 1.0
-
-# Check that images, CI matrix, Makefile and README agree
-./scripts/update-versions.sh
-```
+A new distribution needs its own entry under `distros`. If no existing family fits, also add `images/<family>/Dockerfile`.
 
 ## 🧪 Testing Guidelines
 
 ### Local Testing
 
 ```bash
-# Build all images
-make build
+# Build one image
+./scripts/build-image.sh ubuntu 24.04
 
-# Test specific image
-./scripts/test-image.sh ubuntu 24.04
+# Smoke test and Molecule scenario
+make test IMAGE=ubuntu:24.04
 
-# Run the Molecule scenario
-./scripts/molecule-test.sh ubuntu 24.04
+# Generated files are up to date
+make check
 ```
 
 ### Required Tests
@@ -107,11 +82,7 @@ All images must pass:
 
 ### README Updates
 
-When adding new distributions:
-1. Update supported images list
-2. Add Docker Hub links
-3. Update version counts
-4. Include usage examples
+The files in `docs/dockerhub/` and the image list in `README.md` are generated. Edit `versions.json` or the templates in `scripts/images.py`, then run `make readme`.
 
 ### Commit Messages
 
@@ -138,8 +109,8 @@ git checkout -b feature/add-new-os
 # ...
 
 # Test changes
-./scripts/build-all.sh
-./scripts/test-image.sh newos version
+./scripts/build-image.sh newos version
+make test IMAGE=newos:version
 ```
 
 ### 2. Pull Request Process
