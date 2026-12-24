@@ -228,7 +228,8 @@
       "family": "rhel",
       "intro": "Fedora images with systemd, for testing roles against recent software and upcoming RHEL features.",
       "notes": [
-        "Fedora supports each release for about 13 months, so expect tags to reach end-of-life quickly."
+        "Fedora supports each release for about 13 months, so expect tags to reach end-of-life quickly.",
+        "`31` and `32` sometimes need 90 seconds to boot. If a role fails early, wait until `systemctl is-system-running` reports `running` or `degraded`."
       ],
       "removed": [],
       "images": [
