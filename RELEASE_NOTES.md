@@ -1,3 +1,43 @@
+# Release v2.6.0 - Fedora 45, openSUSE Leap 16.1 and real Molecule tests
+
+## New Images
+
+- **Fedora 45**, now `fedora:latest`
+- **openSUSE Leap 16.1**, now `opensuse:latest`
+
+There are now 39 images across 10 distributions.
+
+## Check Your ansible-core Version
+
+Installing Molecule today also installs an ansible-core that needs Python 3.9 or newer inside the container. These images have an older Python and fail with it: `rockylinux:8`, `almalinux:8`, `oraclelinux:8`, `centos:8`, `ubuntu:18.04`, `ubuntu:19.10`, `ubuntu:20.04`, `opensuse:15.4` to `15.6`, `fedora:31` and `fedora:32`.
+
+Use ansible-core 2.16 for them, with Python 3.11 or 3.12 on the machine that runs Molecule:
+
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
+```
+
+`fedora:45`, and so `fedora:latest`, is the opposite case: it has Python 3.15 and needs ansible-core 2.22 or newer, which needs Python 3.13 or newer on the machine that runs Molecule. Stay on `fedora:44` if you cannot use that yet.
+
+## Fixes
+
+- `ubuntu:22.04` now includes `ip`, so Ansible finds its IP address facts
+- `debian:12` now includes `ps` and `sysctl`
+- `ubuntu:18.04`, `19.10`, `21.04` and `23.04` no longer use the `partner` repository, whose server does not answer
+- `./scripts/build-all.sh CONTAINER_ENGINE=docker` works as documented
+
+## Testing and Security
+
+- Every image runs a real Molecule scenario before it is pushed
+- GitHub Actions and Trivy are pinned, and registry credentials are only available after all tests
+- Vulnerabilities can be reported privately on GitHub
+
+## Documentation
+
+- New Docker Hub pages for all distributions, with Python version, matching ansible-core and end of support for each tag
+
+---
+
 # Release v2.5.0 - New versions, CI reliability, and EOL cleanup
 
 ## 🎉 New Version Additions
@@ -187,7 +227,6 @@ platforms:
     command: /usr/lib/systemd/systemd
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
 ```
 
 ## 🔍 **Why Arch Linux?**
@@ -280,7 +319,6 @@ platforms:
     command: /usr/lib/systemd/systemd
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
 ```
 
 ### Using openSUSE Leap (latest)
@@ -293,7 +331,6 @@ platforms:
     command: /usr/lib/systemd/systemd
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
 ```
 
 ## 🔄 **Distribution Coverage**
@@ -421,7 +458,6 @@ platforms:
     command: /usr/sbin/init
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
 ```
 
 ### Using Ubuntu 24.10
@@ -434,7 +470,6 @@ platforms:
     command: /usr/lib/systemd/systemd
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
-    cgroupns_mode: host
 ```
 
 ## 🔄 **Version Support**

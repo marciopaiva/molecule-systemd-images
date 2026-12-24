@@ -18,7 +18,6 @@ E: Unable to locate package systemd
 # For EOL distributions, check repository configuration
 # Ubuntu EOL - use old-releases.ubuntu.com
 # CentOS EOL - use vault.centos.org
-# Debian EOL - use archive.debian.org
 ```
 
 **Example Fix:**
@@ -88,7 +87,7 @@ ERROR: Driver 'containers' not found
 **Solutions:**
 ```bash
 # The containers driver ships in molecule-plugins, not in molecule itself
-pip install molecule-plugins[podman]
+pip install 'molecule-plugins[podman]'
 
 # It also requires these Ansible collections
 ansible-galaxy collection install containers.podman community.docker ansible.posix
@@ -97,6 +96,28 @@ ansible-galaxy collection install containers.podman community.docker ansible.pos
 molecule drivers
 ansible-galaxy collection list | grep -E "containers.podman|community.docker|ansible.posix"
 ```
+
+#### Issue: Fact Gathering Fails on Older Images
+
+**Symptoms:**
+```
+Ansible requires Python 3.9 or newer on the target. Current version: 3.8.10
+```
+or a Python `SyntaxError` from `AnsiballZ_setup.py`.
+
+**Solution:** the image has an older Python than your ansible-core supports. Use ansible-core 2.16 with Python 3.11 or 3.12:
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
+```
+
+#### Issue: Every Module Fails on Fedora 45
+
+**Symptoms:**
+```
+Module result deserialization failed: No start of json char found
+```
+
+**Solution:** Fedora 45 has Python 3.15, which needs ansible-core 2.22 or newer. Run Molecule with Python 3.13 or newer, because `pip` installs an older ansible-core otherwise.
 
 #### Issue: Image Pull Fails
 
@@ -198,19 +219,6 @@ free -h
 
 ## 🐛 Specific Distribution Issues
 
-### Amazon Linux
-
-#### Issue: Python3 Not Available
-
-**Solution:**
-```dockerfile
-# Amazon Linux 2
-RUN yum install -y python3
-
-# Amazon Linux 2023
-RUN dnf install -y python3
-```
-
 ### CentOS (EOL)
 
 #### Issue: Repository Not Found
@@ -220,20 +228,6 @@ RUN dnf install -y python3
 # CentOS 8 (EOL)
 RUN sed -i 's/mirrorlist/#mirrorlist/g' /etc/yum.repos.d/CentOS-* && \
     sed -i 's|#baseurl=http://mirror.centos.org|baseurl=http://vault.centos.org|g' /etc/yum.repos.d/CentOS-*
-```
-
-### Debian EOL
-
-#### Issue: Package Version Conflicts
-
-**Solution:**
-```dockerfile
-# Debian 9/10 (EOL)
-RUN apt-get update && \
-    apt-get install -y --allow-downgrades \
-        systemd=247.3-7+deb11u4 \
-        python3 \
-        sudo
 ```
 
 ### Ubuntu EOL
@@ -348,25 +342,16 @@ cat molecule/default/molecule.yml
 ### Where to Get Help
 
 - **GitHub Issues**: Bug reports and feature requests
-- **GitHub Discussions**: Questions and community help
 - **Documentation**: Check README and docs/ folder
 
 ## 🔧 Quick Fixes
 
-### Reset Everything
+### Reset the Test Environment
 
 ```bash
-# Stop all containers
-podman stop $(podman ps -aq)
-
-# Remove all containers
-podman rm $(podman ps -aq)
-
-# Remove all images
-podman rmi $(podman images -q)
-
-# Clean system
-podman system prune -af
+# Remove the containers and state of the current scenario
+molecule destroy
+molecule reset
 ```
 
 ### Verify Installation
@@ -376,9 +361,7 @@ podman system prune -af
 ./scripts/test-image.sh ubuntu 24.04
 
 # Test Molecule integration
-molecule init role test-role --driver-name containers
-cd test-role
-molecule test
+./scripts/molecule-test.sh ubuntu 24.04
 ```
 
 ---

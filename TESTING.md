@@ -3,7 +3,7 @@
 ## Requirements
 
 - Podman >= 4.0
-- Python 3.9+
+- Python 3.11+ (3.11 or 3.12 for images that need ansible-core 2.16, 3.13+ for `fedora:45`)
 - Ansible Molecule (CalVer releases, e.g. 26.x) with `molecule-plugins[podman]`
 - Ansible collections: `containers.podman`, `community.docker`, `ansible.posix`
 
@@ -12,7 +12,7 @@
 ### Install Everything
 
 ```bash
-pip install molecule molecule-plugins[podman]
+pip install molecule 'molecule-plugins[podman]'
 ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
@@ -25,9 +25,9 @@ make rockylinux     # Rocky Linux 8, 9, 10
 make almalinux      # AlmaLinux 8, 9, 10
 make oraclelinux    # Oracle Linux 8, 9, 10
 make debian         # Debian 12, 13
-make fedora         # Fedora 31, 32, 36-44
+make fedora         # Fedora 31, 32, 36-45
 make ubuntu         # Ubuntu 18.04-24.04, 26.04
-make opensuse       # openSUSE Leap 15.4-15.6, 16.0
+make opensuse       # openSUSE Leap 15.4-15.6, 16.0, 16.1
 make archlinux      # Arch Linux (rolling)
 
 # Build all images
@@ -54,20 +54,13 @@ podman run --rm mpaivabarbosa/molecule-systemd-almalinux:10 cat /etc/os-release
 molecule --version
 molecule drivers
 
-# Test Molecule with the containers driver
-molecule init role test-role --driver-name containers
-cd test-role
-molecule test
+# Run the scenario in tests/molecule, as CI does
+./scripts/molecule-test.sh ubuntu 24.04
 ```
+
+The script reads the Python version from the image and picks a matching ansible-core. See [Choosing an ansible-core version](README.md#choosing-an-ansible-core-version).
 
 ## Troubleshooting
-
-### Permission Issues
-```bash
-# Add user to podman group if needed
-sudo usermod -aG podman $USER
-newgrp podman
-```
 
 ### Registry Login
 
@@ -88,6 +81,6 @@ podman build -t test ./images/debian-family/ubuntu/24.04
 ## Testing Workflow
 
 1. **Build locally**: `make build`
-2. **Test image**: `podman run -it --rm <image> /bin/bash`
-3. **Verify systemd**: `podman run -d --privileged <image>`
+2. **Smoke test**: `./scripts/test-image.sh <os> <version>`
+3. **Run Molecule**: `./scripts/molecule-test.sh <os> <version>`
 4. **Clean up**: `make clean`

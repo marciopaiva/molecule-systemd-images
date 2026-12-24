@@ -18,7 +18,9 @@ molecule-systemd-images/
 ├── images/
 │   ├── rhel-family/     # RHEL-based distributions
 │   ├── debian-family/   # Debian-based distributions
-│   └── fedora/          # Fedora images
+│   ├── fedora/          # Fedora images
+│   ├── opensuse/        # openSUSE Leap images
+│   └── archlinux/       # Arch Linux image
 ├── templates/           # Dockerfile templates
 ├── scripts/             # Utility scripts
 ├── docs/               # Documentation
@@ -59,18 +61,21 @@ Use existing Dockerfiles as templates. Ensure:
 Add new versions to `.github/workflows/build.yml`:
 
 ```yaml
-- os: newos
-  version: "1.0"
+- { os: newos, version: "1.0" }
 ```
 
 ### 5. Test Locally
 
 ```bash
-# Build specific image
-./scripts/build-all.sh
+# Build one distribution
+make newos
 
 # Test specific image
 ./scripts/test-image.sh newos 1.0
+./scripts/molecule-test.sh newos 1.0
+
+# Check that images, CI matrix, Makefile and README agree
+./scripts/update-versions.sh
 ```
 
 ## 🧪 Testing Guidelines
@@ -82,10 +87,10 @@ Add new versions to `.github/workflows/build.yml`:
 make build
 
 # Test specific image
-make test IMAGE=ubuntu:24.04
-
-# Run integration tests
 ./scripts/test-image.sh ubuntu 24.04
+
+# Run the Molecule scenario
+./scripts/molecule-test.sh ubuntu 24.04
 ```
 
 ### Required Tests
@@ -96,6 +101,7 @@ All images must pass:
 - ✅ Python 3 installation
 - ✅ Ansible user creation
 - ✅ Sudo privileges
+- ✅ Molecule scenario in `tests/molecule`
 
 ## 📝 Documentation Standards
 
@@ -240,7 +246,6 @@ fi
 ## 📞 Getting Help
 
 - **Issues**: GitHub Issues for bugs and features
-- **Discussions**: GitHub Discussions for questions
 - **Security**: See SECURITY.md for security issues
 
 ## 📄 License
