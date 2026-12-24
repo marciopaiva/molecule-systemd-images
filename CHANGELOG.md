@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-24
 
 ### Added
 - **arm64** images for every supported release except Arch Linux, built and tested on native runners. Tags are now multi-arch manifests
