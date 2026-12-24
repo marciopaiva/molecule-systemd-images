@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120" role="img" aria-label="Molecule Systemd Images">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#22c55e"/>
+      <stop offset="1" stop-color="#0891b2"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 8 L105 34 V86 L60 112 L15 86 V34 Z" fill="none" stroke="url(#g)" stroke-width="7" stroke-linejoin="round"/>
+  <g stroke="url(#g)" stroke-width="6" stroke-linecap="round">
+    <path d="M60 60 L60.01 34"/>
+    <path d="M60 60 L38 74"/>
+    <path d="M60 60 L82 74"/>
+  </g>
+  <g fill="url(#g)">
+    <circle cx="60" cy="60" r="11"/>
+    <circle cx="60" cy="33" r="8"/>
+    <circle cx="37" cy="75" r="8"/>
+    <circle cx="83" cy="75" r="8"/>
+  </g>
+</svg>
