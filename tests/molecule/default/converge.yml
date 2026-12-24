@@ -4,11 +4,12 @@
   become: true
   gather_facts: false
   tasks:
+    # Fedora 31 and 32 sometimes wait 90 seconds for the disk behind /tmp and /run
     - name: Wait for systemd to finish booting
       ansible.builtin.command: systemctl is-system-running
       register: boot
       until: boot.stdout in ['running', 'degraded']
-      retries: 30
+      retries: 75
       delay: 2
       changed_when: false
       failed_when: boot.stdout not in ['running', 'degraded']
