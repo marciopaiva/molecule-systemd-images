@@ -144,22 +144,35 @@ docker run -d --name {name} --privileged --cgroupns=host \\
     return "\n\n".join(out) + "\n"
 
 
+def distro_table(data, header, wanted):
+    """One row per distribution, with the tags that have the wanted status."""
+    ns, rows = data["namespace"], [f"| Distribution | {header} |", "|---|---|"]
+    for name, d in data["distros"].items():
+        tags = " ".join(tag(i).replace(", ", " ") for i in d["images"] if i["status"] == wanted)
+        if tags:
+            rows.append(f"| [{d['title']}](https://hub.docker.com/r/{ns}/molecule-systemd-{name}) | {tags} |")
+    return "\n".join(rows)
+
+
 def image_list(data):
-    """The image overview between the markers in README.md."""
-    ns, all_ = data["namespace"], [i for d in data["distros"].values() for i in d["images"]]
-    live = sum(i["status"] == "supported" for i in all_)
-    frozen = any(i["status"] == "frozen" for i in all_)
-    word = "frozen" if frozen else "end-of-life"
-    out = [f"**{len(all_)} container images** across **{len(data['distros'])} distributions**: "
-           f"{live} supported releases and {len(all_) - live} {word} ones.",
-           f"| Distribution | Supported tags | {word.capitalize()} tags |\n|---|---|---|\n" + "\n".join(
-               f"| [{d['title']}](https://hub.docker.com/r/{ns}/molecule-systemd-{n}) | "
-               + (", ".join(tag(i) for i in d["images"] if i["status"] == "supported") or "none") + " | "
-               + (", ".join(tag(i) for i in d["images"] if i["status"] != "supported") or "none") + " |"
-               for n, d in data["distros"].items())]
-    if frozen:
-        out.append("Frozen tags stay on Docker Hub but are no longer rebuilt and get no security fixes.")
-    return "\n\n".join(out)
+    """The image overview between the images markers in README.md."""
+    frozen = sum(i["status"] == "frozen" for d in data["distros"].values() for i in d["images"])
+    return (distro_table(data, "Tags", "supported")
+            + f"\n\n<details>\n<summary><b>{frozen} frozen end-of-life tags</b></summary>\n\n"
+            "These stay on Docker Hub, but are no longer rebuilt and get no security fixes.\n\n"
+            + distro_table(data, "Frozen tags", "frozen") + "\n\n</details>")
+
+
+def core_table(data):
+    """The images that need a specific ansible-core, between the core markers in README.md."""
+    controller = {"2.22 or newer": "3.13 or newer", "2.16 to 2.19": "3.11 or 3.12", "2.16": "3.11 or 3.12"}
+    groups = {}
+    for name, d in data["distros"].items():
+        for i in d["images"]:
+            groups.setdefault(core(i), []).append(f"`{name}:{i['version']}`")
+    rows = ["| Images | ansible-core | Python on your machine |", "|---|---|---|"]
+    rows += [f"| {' '.join(groups[c])} | {c} | {python} |" for c, python in controller.items() if c in groups]
+    return "\n".join(rows)
 
 
 def images(data, distros=(), frozen=False):
@@ -182,9 +195,11 @@ def matrix(data):
 def readme(data, check):
     files = {ROOT / f"docs/dockerhub/{n}.md": hub_readme(n, d, data["namespace"]) for n, d in data["distros"].items()}
     main = ROOT / "README.md"
-    start, end = "<!-- images:start -->\n", "\n<!-- images:end -->"
     text = main.read_text()
-    files[main] = text.split(start)[0] + start + image_list(data) + end + text.split(end)[1]
+    for name, block in (("images", image_list(data)), ("core", core_table(data))):
+        start, end = f"<!-- {name}:start -->\n", f"\n<!-- {name}:end -->"
+        text = text.split(start)[0] + start + block + end + text.split(end)[1]
+    files[main] = text
     stale = [p for p, new in files.items() if not p.exists() or p.read_text() != new]
     for path in stale:
         if check:
