@@ -1,226 +1,38 @@
 # Security Policy
 
-## 🔒 Supported Versions
+These images are for testing Ansible roles with Molecule. They run systemd in a **privileged** container and give the `ansible` user passwordless sudo, so a process inside can take over the host. Never use them in production or expose them to untrusted code or networks.
 
-We provide security updates for the following versions:
+## Reporting a Vulnerability
 
-| Version | Supported          |
-| ------- | ------------------ |
-| Latest  | ✅ Yes             |
-| Previous| ⚠️ Limited support |
-| EOL     | ❌ No              |
+Please do not open a public issue. Use GitHub's private reporting instead: [Report a vulnerability](https://github.com/marciopaiva/molecule-systemd-images/security/advisories/new).
 
-## 🚨 Reporting Security Vulnerabilities
+Include the image and tag, the steps to reproduce, and the impact. This is a volunteer project, so there is no guaranteed response time.
 
-**Please do not report security vulnerabilities through public GitHub issues.**
+Vulnerabilities in distribution packages should be reported to the distribution. The weekly rebuild picks up its fixes.
 
-### Preferred Method
+## Supported Images
 
-Send security reports to: **security@[your-domain].com**
+| Images | Security updates |
+|---|---|
+| Supported releases | Weekly rebuild with the distribution's current packages |
+| End-of-life releases | None from the distribution |
+| Tags no longer listed in the README | None |
 
-Include:
-- Description of the vulnerability
-- Steps to reproduce
-- Potential impact
-- Suggested fix (if any)
+The [README](../README.md#supported-images) lists which releases are supported and which are end-of-life.
 
-### Response Timeline
+## What the Build Does
 
-- **24 hours**: Initial acknowledgment
-- **72 hours**: Initial assessment
-- **7 days**: Detailed response with timeline
+- Starts from the distribution's image on Docker Hub
+- Runs a smoke test and a Molecule scenario before pushing
+- Scans with Trivy for HIGH and CRITICAL findings. The result is in the workflow log and does not block the push
+- Pins GitHub Actions to commit hashes, and Trivy to a version and checksum
+- Makes registry credentials available only after all tests have run
 
-## 🛡️ Security Measures
+The images are not signed and the builds are not reproducible.
 
-### Container Security
+## Recommendations
 
-- **Base Images**: Only official distribution images
-- **Updates**: Regular security updates via automated builds
-- **Scanning**: Automated vulnerability scanning
-- **Minimal Surface**: Only essential packages installed
-
-### Build Security
-
-- **Signed Images**: All images are signed
-- **Reproducible Builds**: Deterministic build process
-- **Supply Chain**: Verified base image sources
-- **Secrets Management**: No hardcoded credentials
-
-### Runtime Security
-
-- **Non-Root User**: Ansible user for operations
-- **Capabilities**: Minimal required capabilities
-- **Read-Only**: Filesystem mounted read-only where possible
-- **Network**: Restricted network access
-
-## 🔍 Security Best Practices
-
-### For Users
-
-```yaml
-# Use specific versions, not 'latest'
-platforms:
-  - name: test
-    image: mpaivabarbosa/molecule-systemd-ubuntu:24.04
-    
-# Enable security options
-security_opts:
-  - no-new-privileges:true
-  
-# Use read-only root filesystem
-read_only: true
-
-# Drop unnecessary capabilities
-cap_drop:
-  - ALL
-cap_add:
-  - SYS_ADMIN  # Only if needed for systemd
-```
-
-### For Developers
-
-```dockerfile
-# Use specific base image versions
-FROM ubuntu:24.04
-
-# Don't run as root
-USER ansible
-
-# Remove package caches
-RUN apt-get clean && rm -rf /var/lib/apt/lists/*
-
-# Use COPY instead of ADD
-COPY file.txt /path/
-```
-
-## 🚫 Known Security Considerations
-
-### Privileged Mode
-
-These images require `privileged: true` for systemd:
-
-```yaml
-platforms:
-  - name: test
-    image: mpaivabarbosa/molecule-systemd-ubuntu:24.04
-    privileged: true  # Required for systemd
-```
-
-**Risk**: Full host access
-**Mitigation**: Use only in isolated test environments
-
-### Systemd in Containers
-
-**Risk**: Potential privilege escalation
-**Mitigation**: 
-- Use only for testing
-- Never in production
-- Isolated environments only
-
-### EOL Distributions
-
-**Risk**: Unpatched vulnerabilities
-**Mitigation**:
-- Clearly marked as EOL
-- Use alternative repositories
-- Regular security scanning
-
-## 🔧 Security Configuration
-
-### Recommended Molecule Configuration
-
-```yaml
-driver:
-  name: containers
-  
-platforms:
-  - name: test
-    image: mpaivabarbosa/molecule-systemd-ubuntu:24.04
-    privileged: true
-    volumes:
-      - /sys/fs/cgroup:/sys/fs/cgroup:ro
-    security_opts:
-      - apparmor:unconfined
-    tmpfs:
-      - /run
-      - /tmp
-```
-
-### Network Security
-
-```yaml
-# Restrict network access
-networks:
-  - name: molecule-test
-    driver: bridge
-    options:
-      com.docker.network.bridge.enable_icc: "false"
-```
-
-## 📊 Vulnerability Scanning
-
-### Automated Scanning
-
-- **GitHub Actions**: Trivy security scanning
-- **Schedule**: Weekly scans
-- **Reporting**: Security advisories for critical issues
-
-### Manual Scanning
-
-```bash
-# Scan specific image
-trivy image mpaivabarbosa/molecule-systemd-ubuntu:24.04
-
-# Scan for high/critical only
-trivy image --severity HIGH,CRITICAL mpaivabarbosa/molecule-systemd-ubuntu:24.04
-```
-
-## 🚨 Security Incidents
-
-### Response Process
-
-1. **Immediate**: Stop using affected images
-2. **Assessment**: Evaluate impact and scope
-3. **Mitigation**: Deploy fixes or workarounds
-4. **Communication**: Notify users via GitHub
-5. **Prevention**: Improve security measures
-
-### Incident History
-
-No security incidents reported to date.
-
-## 📋 Security Checklist
-
-### For New Images
-
-- [ ] Base image is official and current
-- [ ] No hardcoded secrets or credentials
-- [ ] Minimal package installation
-- [ ] Security scanning passed
-- [ ] Documentation updated
-- [ ] Test coverage includes security tests
-
-### For Updates
-
-- [ ] Security patches applied
-- [ ] Vulnerability scan clean
-- [ ] Breaking changes documented
-- [ ] Backward compatibility maintained
-
-## 🔗 Security Resources
-
-- [Container Security Best Practices](https://kubernetes.io/docs/concepts/security/)
-- [Docker Security](https://docs.docker.com/engine/security/)
-- [Podman Security](https://podman.io/getting-started/security)
-- [NIST Container Security Guide](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-190.pdf)
-
-## 📞 Contact
-
-For security-related questions:
-- **Email**: security@[your-domain].com
-- **GPG Key**: [Key ID if available]
-- **Response Time**: 24-48 hours
-
----
-
-**Remember**: These images are for testing only, never use in production environments.
+- Run Molecule on a disposable CI runner or a virtual machine
+- Prefer rootless Podman, which limits what a privileged container can reach
+- Pin a digest when you need the exact same image every time, because all tags are rebuilt
+- Scan an image yourself with `trivy image mpaivabarbosa/molecule-systemd-ubuntu:26.04`

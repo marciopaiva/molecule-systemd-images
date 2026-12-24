@@ -8,7 +8,6 @@ driver:
   name: containers
 
 platforms:
-  # Modern distributions (recommended)
   - name: amazonlinux-2023
     hostname: amazonlinux
     image: mpaivabarbosa/molecule-systemd-amazonlinux:2023
@@ -18,9 +17,9 @@ platforms:
     pre_build_image: true
     override_command: false
 
-  - name: rockylinux-9
+  - name: rockylinux-10
     hostname: rockylinux
-    image: mpaivabarbosa/molecule-systemd-rockylinux:9
+    image: mpaivabarbosa/molecule-systemd-rockylinux:10
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     privileged: true
@@ -54,28 +53,37 @@ platforms:
     pre_build_image: true
     override_command: false
 
-  - name: ubuntu-24
+  - name: ubuntu-26
     hostname: ubuntu
-    image: mpaivabarbosa/molecule-systemd-ubuntu:24.04
+    image: mpaivabarbosa/molecule-systemd-ubuntu:26.04
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     privileged: true
     pre_build_image: true
     override_command: false
 
-  - name: fedora-42
+  # Needs ansible-core 2.22 or newer, so Python 3.13 or newer on this machine
+  - name: fedora-45
     hostname: fedora
-    image: mpaivabarbosa/molecule-systemd-fedora:42
+    image: mpaivabarbosa/molecule-systemd-fedora:45
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     privileged: true
     pre_build_image: true
     override_command: false
 
-  # Legacy distributions (for compatibility)
-  - name: centos-8
-    hostname: centos8
-    image: mpaivabarbosa/molecule-systemd-centos:8
+  - name: opensuse-16
+    hostname: opensuse
+    image: mpaivabarbosa/molecule-systemd-opensuse:16.1
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    privileged: true
+    pre_build_image: true
+    override_command: false
+
+  - name: archlinux
+    hostname: archlinux
+    image: mpaivabarbosa/molecule-systemd-archlinux:latest
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
     privileged: true

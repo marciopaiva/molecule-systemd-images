@@ -2,6 +2,33 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.6.0] - Unreleased
+
+### Added
+- **Fedora 45** and **openSUSE Leap 16.1**, now the `latest` tags. 39 images in total (was 37)
+- **CI**: every image runs a real Molecule scenario (`tests/molecule`) before being pushed, with an ansible-core that matches the Python in the image
+- **CI**: the build workflow can be started by hand (`workflow_dispatch`)
+- **scripts/molecule-test.sh**: runs the same scenario locally
+- **README.md**: which ansible-core version works with which image
+
+### Changed
+- **Docker Hub READMEs**: rewritten to one common layout with Python version, matching ansible-core, end of support, and Podman and Docker commands
+- **CI security**: actions pinned to commit hashes, Trivy pinned to a version and checksum, minimal `permissions`, and registry login only after all tests
+- **CI**: builds run on `ubuntu-24.04` instead of `ubuntu-latest`
+- **Releases**: only contain the notes of their own version
+- **scripts/test-image.sh**: now boots systemd and is the smoke test used in CI
+- **scripts/update-versions.sh**: now checks that Dockerfiles, CI matrix, Makefile and README agree
+- **examples/molecule.yml**: current releases only. CentOS 8 cannot share a scenario with them, because it needs ansible-core 2.16
+
+### Fixed
+- **Ubuntu 22.04**: added the missing `iproute2`, without which Ansible found no IP address facts
+- **Debian 12**: added the missing `procps` (`ps`, `sysctl`)
+- **Ubuntu 18.04, 19.10, 21.04 and 23.04**: removed the `partner` repository. Its server no longer answers, so `apt` updates were slow and could fail
+- **CentOS**: its Docker Hub README was never published by the workflow and still described CentOS 7
+- **scripts/build-all.sh**: `CONTAINER_ENGINE=docker` as an argument was ignored
+- **docs/SECURITY.md**: replaced a placeholder contact and claims that were not true, such as signed images
+- **Documentation**: removed `molecule init role` and `--parallel`, and corrected support dates for openSUSE, Fedora and Ubuntu
+
 ## [2.5.0] - 2026-09-05
 
 ### Added

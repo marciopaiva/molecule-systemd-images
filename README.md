@@ -7,8 +7,8 @@
 
 ![Docker Pulls](https://img.shields.io/docker/pulls/mpaivabarbosa/molecule-systemd-ubuntu?logo=docker&label=docker%20pulls)
 ![Docker Image Size](https://img.shields.io/docker/image-size/mpaivabarbosa/molecule-systemd-ubuntu/latest?logo=docker&label=image%20size)
-![Supported Platforms](https://img.shields.io/badge/platforms-37%20images-blue?logo=docker)
-![Distributions](https://img.shields.io/badge/distributions-9%20families-green?logo=linux)
+![Supported Platforms](https://img.shields.io/badge/platforms-39%20images-blue?logo=docker)
+![Distributions](https://img.shields.io/badge/distributions-10-green?logo=linux)
 
 ![Ansible](https://img.shields.io/badge/ansible-molecule%20ready-red?logo=ansible)
 ![Podman](https://img.shields.io/badge/podman-supported-purple?logo=podman)
@@ -41,7 +41,7 @@ Base container images for testing using the Ansible Molecule test framework, wit
 
 ```bash
 # Install requirements
-pip install molecule molecule-plugins[podman]
+pip install molecule 'molecule-plugins[podman]'
 ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
@@ -75,46 +75,43 @@ Molecule encourages an approach that results in consistently developed roles tha
 
 ## Supported Images
 
-**37 container images** across **9 distributions**:
+<!-- images:start -->
+**39 container images** across **10 distributions**: 20 supported releases and 19 end-of-life ones.
 
-> All images are automatically built, smoke tested and scanned for vulnerabilities via GitHub Actions before being pushed.
+| Distribution | Supported tags | End-of-life tags |
+|---|---|---|
+| [Amazon Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-amazonlinux) | `latest`, `2023` | none |
+| [CentOS](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-centos) | none | `8` |
+| [Rocky Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-rockylinux) | `latest`, `10`, `9`, `8` | none |
+| [AlmaLinux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-almalinux) | `latest`, `10`, `9`, `8` | none |
+| [Oracle Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-oraclelinux) | `latest`, `10`, `9`, `8` | none |
+| [Debian](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-debian) | `latest`, `13`, `12` | none |
+| [Fedora](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-fedora) | `latest`, `45`, `44` | `43`, `42`, `41`, `40`, `39`, `38`, `37`, `36`, `32`, `31` |
+| [Ubuntu](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-ubuntu) | `latest`, `26.04`, `24.04`, `22.04` | `23.04`, `21.04`, `20.04`, `19.10`, `18.04` |
+| [openSUSE Leap](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-opensuse) | `latest`, `16.1`, `16.0` | `15.6`, `15.5`, `15.4` |
+| [Arch Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-archlinux) | `latest` | none |
+<!-- images:end -->
 
-  * **[Amazon Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-amazonlinux)**
-    * `latest`, `2023`
+> All images are built, smoke tested, run through a real Molecule scenario and scanned for vulnerabilities in GitHub Actions before being pushed.
 
-  * **[CentOS](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-centos)** (Legacy)
-    * `8`
+### Choosing an ansible-core version
 
-  * **[Rocky Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-rockylinux)**
-    * `latest`, `10`
-    * `9`, `8`
+Installing Molecule also installs the newest ansible-core, which needs **Python 3.9 or newer on the managed host**. Older images need an older ansible-core:
 
-  * **[AlmaLinux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-almalinux)**
-    * `latest`, `10`
-    * `9`, `8`
+| Python in the image | Images | ansible-core |
+|---|---|---|
+| 3.15 | `fedora:45` | 2.22 or newer |
+| 3.9 to 3.14 | all others | current |
+| 3.8 | `ubuntu:20.04`, `fedora:32` | 2.16 to 2.19 |
+| 3.6 and 3.7 | `rockylinux:8`, `almalinux:8`, `oraclelinux:8`, `centos:8`, `ubuntu:18.04`, `ubuntu:19.10`, `opensuse:15.4` to `15.6`, `fedora:31` | 2.16 |
 
-  * **[Oracle Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-oraclelinux)**
-    * `latest`, `10`
-    * `9`, `8`
+`fedora:45` needs Python 3.13 or newer on the machine that runs Molecule, because ansible-core 2.22 does. On an older Python, `pip` silently installs an older ansible-core and every module fails with `Module result deserialization failed`.
 
-  * **[Debian](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-debian)**
-    * `latest`, `13`
-    * `12`
+ansible-core 2.16 works for every image with Python 3.8 or older. It needs Python 3.11 or 3.12 on the machine that runs Molecule:
 
-  * **[Fedora](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-fedora)**
-    * `latest`, `44`
-    * `43`, `42`, `41`, `40`, `39`, `38`, `37`, `36`, `32`, `31`
-
-  * **[Ubuntu](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-ubuntu)**
-    * `latest`, `26.04`
-    * `24.04`, `23.04`, `22.04`, `21.04`, `20.04`, `19.10`, `18.04`
-
-  * **[openSUSE Leap](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-opensuse)**
-    * `latest`, `16.0`
-    * `15.6`, `15.5`, `15.4`
-
-  * **[Arch Linux](https://hub.docker.com/r/mpaivabarbosa/molecule-systemd-archlinux)**
-    * `latest` (rolling release)
+```bash
+pip install molecule 'molecule-plugins[podman]' 'ansible-core==2.16.*'
+```
 
 ## Distribution Comparison
 
@@ -126,8 +123,8 @@ Molecule encourages an approach that results in consistently developed roles tha
 | **Oracle Linux 10** | Enterprise | dnf | ~10 years | Oracle DB, enterprise apps |
 | **Debian 13** | Stability | apt | ~5 years | General purpose, stable environments |
 | **Ubuntu 26.04 LTS** | Modern & popular | apt | 5 years (LTS) | Cloud, DevOps, modern tooling |
-| **Fedora 44** | Cutting edge | dnf | ~6 months | Latest features, development |
-| **openSUSE Leap 16.0** | SUSE Enterprise | zypper | 18 months | SUSE environments, SAP workloads |
+| **Fedora 45** | Cutting edge | dnf | ~6 months | Latest features, development |
+| **openSUSE Leap 16.1** | SUSE Enterprise | zypper | 24 months | SUSE environments, SAP workloads |
 | **Arch Linux** | Bleeding edge | pacman | Rolling | Latest software, development |
 
 **Quick Selection Guide:**
@@ -140,7 +137,7 @@ Molecule encourages an approach that results in consistently developed roles tha
 
 ## Full Example Configuration
 
-For a starter `molecule.yml` covering every RHEL, Debian and Fedora family with `dependency`, `provisioner`, `verifier` and a full `test_sequence` already wired up, copy [`examples/molecule.yml`](examples/molecule.yml) and [`examples/requirements.yml`](examples/requirements.yml) into your role, see [`examples/README.md`](examples/README.md).
+For a starter `molecule.yml` covering the current release of every distribution with `dependency`, `provisioner`, `verifier` and a full `test_sequence` already wired up, copy [`examples/molecule.yml`](examples/molecule.yml) and [`examples/requirements.yml`](examples/requirements.yml) into your role, see [`examples/README.md`](examples/README.md).
 
 A minimal excerpt, showing a few distributions at once:
 
@@ -171,9 +168,9 @@ platforms:
     pre_build_image: true
     override_command: false
 
-  - name: opensuse-leap-16
+  - name: opensuse-leap-16-1
     hostname: opensuse
-    image: mpaivabarbosa/molecule-systemd-opensuse:16.0
+    image: mpaivabarbosa/molecule-systemd-opensuse:16.1
     volumes:
       - /sys/fs/cgroup:/sys/fs/cgroup:rw
     privileged: true
@@ -192,6 +189,7 @@ verifier:
 
 ## Requirements
 
+- Python 3.11 or newer on the machine that runs Molecule
 - Ansible Molecule (CalVer releases, e.g. 26.x) with `molecule-plugins[podman]`
 - `containers.podman`, `community.docker` and `ansible.posix` collections
 - Podman >= 4.0
@@ -199,7 +197,7 @@ verifier:
 Install requirements:
 
 ```bash
-pip install molecule molecule-plugins[podman]
+pip install molecule 'molecule-plugins[podman]'
 ansible-galaxy collection install containers.podman community.docker ansible.posix
 ```
 
@@ -230,8 +228,8 @@ make archlinux      # Arch Linux image
 ./scripts/test-image.sh ubuntu 24.04
 make test IMAGE=ubuntu:24.04
 
-# Run integration tests
-python3 tests/integration/test_basic.py mpaivabarbosa/molecule-systemd-ubuntu:24.04
+# Run the Molecule scenario used in CI (needs Python 3.12, or 3.13+ for fedora:45)
+./scripts/molecule-test.sh ubuntu 24.04
 
 # List and manage images
 make list           # List built images
@@ -269,8 +267,8 @@ platforms:
 
 **3. Parallel testing:**
 ```bash
-# Run multiple distributions in parallel
-molecule test --parallel
+# Run several scenarios at the same time (experimental, replaces --parallel)
+molecule test --all --workers 4
 ```
 
 **4. Selective testing:**
@@ -357,7 +355,6 @@ molecule test -- -vvv
 
 - 📖 [Full Documentation](docs/)
 - 🐛 [Report Issues](https://github.com/marciopaiva/molecule-systemd-images/issues)
-- 💬 [Discussions](https://github.com/marciopaiva/molecule-systemd-images/discussions)
 - 📚 [Molecule Docs](https://docs.ansible.com/projects/molecule/)
 - 🔧 [Troubleshooting Guide](docs/TROUBLESHOOTING.md)
 
@@ -375,10 +372,10 @@ If migrating from Docker to Podman:
 - **Systemd support** - Full systemd initialization for realistic testing
 - **Ansible ready** - Pre-configured ansible user with sudo privileges
 - **Molecule optimized** - Designed specifically for Molecule (containers driver) testing
-- **Multi-architecture** - Built for amd64 architecture
+- **Architecture** - Built for amd64
 - **Minimal footprint** - Optimized image sizes with essential packages only
 - **EOL support** - Includes End-of-Life distributions with corrected repositories
-- **CI verified** - Every build is smoke tested (systemd boot, sudo) and scanned for vulnerabilities before being pushed
+- **CI verified** - Every build is smoke tested (systemd boot, sudo, tools), run through Molecule and scanned for vulnerabilities before being pushed
 
 ## Project Structure
 
@@ -412,7 +409,7 @@ See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) for detailed guidelines.
 1. Fork the repository
 2. Create a feature branch
 3. Add new OS versions or improvements
-4. Test with `./scripts/build-all.sh` and `./scripts/test-image.sh`
+4. Test with `./scripts/test-image.sh` and `./scripts/molecule-test.sh`
 5. Submit a pull request
 
 ## License
