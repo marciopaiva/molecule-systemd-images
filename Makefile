@@ -12,16 +12,15 @@
 #   - Rocky Linux (8, 9, 10)
 #   - AlmaLinux (8, 9, 10)
 #   - Oracle Linux (8, 9, 10)
-#   - Debian (9, 10, 11, 12, 13)
-#   - Fedora (31, 32, 36-44)
+#   - Debian (12, 13)
+#   - Fedora (31, 32, 36-45)
 #   - Ubuntu (18.04, 19.10, 20.04, 21.04, 22.04, 23.04, 24.04, 26.04)
-#   - openSUSE Leap (15.4, 15.5, 15.6, 16.0)
+#   - openSUSE Leap (15.4, 15.5, 15.6, 16.0, 16.1)
 #   - Arch Linux (rolling)
 #
 # Usage:
 #   make build          - Build all images
 #   make amazonlinux    - Build Amazon Linux images
-#   make release        - Push images to registry
 #   make help           - Show all available targets
 #
 
@@ -31,8 +30,6 @@ NAMESPACE ?= mpaivabarbosa
 
 # Build all images
 build: amazonlinux centos rockylinux almalinux oraclelinux debian fedora ubuntu opensuse archlinux
-
-
 
 # Test single image
 test:
@@ -92,7 +89,8 @@ fedora:
 	cd ./images/fedora/42 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:42 .
 	cd ./images/fedora/43 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:43 .
 	cd ./images/fedora/44 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:44 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:44 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:latest
+	cd ./images/fedora/45 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:45 .
+	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:45 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-fedora:latest
 
 ubuntu:
 	cd ./images/debian-family/ubuntu/18.04 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-ubuntu:18.04 .
@@ -111,7 +109,8 @@ opensuse:
 	cd ./images/opensuse/15.5 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:15.5 .
 	cd ./images/opensuse/15.6 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:15.6 .
 	cd ./images/opensuse/16.0 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.0 .
-	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.0 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:latest
+	cd ./images/opensuse/16.1 && $(CONTAINER_ENGINE) build -t $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.1 .
+	$(CONTAINER_ENGINE) tag $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:16.1 $(REGISTRY)/$(NAMESPACE)/molecule-systemd-opensuse:latest
 
 # Arch Linux (Rolling Release)
 archlinux:
@@ -133,17 +132,16 @@ login:
 help:
 	@echo "Available targets:"
 	@echo "  build          - Build all images"
-
 	@echo "  amazonlinux    - Build Amazon Linux images"
 	@echo "  centos         - Build CentOS images"
 	@echo "  rockylinux     - Build Rocky Linux images"
 	@echo "  almalinux      - Build AlmaLinux images"
+	@echo "  oraclelinux    - Build Oracle Linux images"
 	@echo "  debian         - Build Debian images"
 	@echo "  fedora         - Build Fedora images"
 	@echo "  ubuntu         - Build Ubuntu images"
 	@echo "  opensuse       - Build openSUSE Leap images"
 	@echo "  archlinux      - Build Arch Linux images"
-
 	@echo "  test           - Test specific image (use IMAGE=name:tag)"
 	@echo "  list           - List all built images"
 	@echo "  sizes          - Show image sizes"
