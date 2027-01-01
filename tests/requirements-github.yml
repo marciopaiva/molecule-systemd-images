@@ -1,0 +1,17 @@
+---
+# Used by scripts/molecule-test.sh when Ansible Galaxy is down.
+# Installed with --no-deps, so dependencies must be listed here too.
+collections:
+  - name: https://github.com/containers/ansible-podman-collections.git
+    type: git
+    version: 1.21.2
+  - name: https://github.com/ansible-collections/community.docker.git
+    type: git
+    version: 5.4.2
+  # Dependency of community.docker
+  - name: https://github.com/ansible-collections/community.library_inventory_filtering.git
+    type: git
+    version: 1.1.5
+  - name: https://github.com/ansible-collections/ansible.posix.git
+    type: git
+    version: 2.2.2
