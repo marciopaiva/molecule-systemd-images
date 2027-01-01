@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Fixed
-- **scripts/molecule-test.sh**: tries the collection install up to four times, so a short Ansible Galaxy failure no longer fails the build
+- **scripts/molecule-test.sh**: installs the Ansible collections from GitHub when Ansible Galaxy is down, so a Galaxy outage no longer fails the build
 
 ## [3.0.0] - 2026-12-24
 

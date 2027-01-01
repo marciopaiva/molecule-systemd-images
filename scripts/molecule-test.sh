@@ -44,11 +44,13 @@ if [ -z "${MOLECULE_VENV:-}" ]; then
     trap 'rm -rf "$MOLECULE_VENV"' EXIT
     "$PYTHON" -m venv "$MOLECULE_VENV"
     "$MOLECULE_VENV/bin/pip" install -q molecule 'molecule-plugins[podman]' "$CORE"
-    # Galaxy sometimes answers with an error, so try again before giving up
-    for delay in 15 30 60 0; do
+    # Galaxy can be down for longer than it is worth waiting, so fall back to GitHub
+    for delay in 15 30 0; do
         "$MOLECULE_VENV/bin/ansible-galaxy" collection install -r "$ROOT/examples/requirements.yml" && break
+        echo "⚠️ Ansible Galaxy failed, installing the collections from GitHub" >&2
+        "$MOLECULE_VENV/bin/ansible-galaxy" collection install --no-deps -r "$ROOT/tests/requirements-github.yml" && break
         [ "$delay" -gt 0 ] || { echo "❌ Could not install the Ansible collections" >&2; exit 1; }
-        echo "⚠️ Ansible Galaxy failed, trying again in ${delay}s" >&2
+        echo "⚠️ GitHub failed too, trying again in ${delay}s" >&2
         sleep "$delay"
     done
 fi
